@@ -1,0 +1,94 @@
+# ==============================================================================
+# Docker Compose - SSC Panel Surya Local Area SCADA & RMS Dashboard
+# Stack: Python Modbus Bridge + Web Server (server.py)
+#
+# CARA RUNNING:
+#   1. Copy file ini ke folder area
+#   2. Sesuaikan variabel di bawah (.env atau langsung di sini)
+#   3. Jalankan: docker compose up -d
+#   4. Akses dashboard: http://<IP_PC>:8080
+# ==============================================================================
+services:
+
+  # ==============================================================================
+  # SSC Local SCADA & RMS Dashboard
+  # Python server: Web UI + Modbus RTU (RS-485) + Modbus TCP (PLC)
+  # ==============================================================================
+  ssc-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ssc-plts/local-dashboard:latest
+    container_name: ssc_dashboard_${AREA_ID:-area01}
+    restart: unless-stopped
+
+    # ============================================================
+    # Port Mapping
+    # Format: "HOST_PORT:CONTAINER_PORT"
+    # Ganti HOST_PORT jika port 8080 sudah dipakai service lain
+    # ============================================================
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+
+    # ============================================================
+    # Akses ke Serial Port RS-485 (Inverter Deye via USB-RS485)
+    #
+    # PENTING untuk PC yang disambungkan ke inverter via COM/USB:
+    #   - Windows: ubah device menjadi path COM port yang ada
+    #     Contoh Windows dengan usbipd: /dev/ttyUSB0 atau /dev/ttyS2
+    #   - Linux: /dev/ttyUSB0 atau /dev/ttyS0 (cek dengan: ls /dev/tty*)
+    #
+    # Jika tidak ada hardware serial (mode demo/testing), comment
+    # baris 'devices' di bawah ini — server tetap jalan, inverter Offline.
+    # ============================================================
+    devices:
+      - "${SERIAL_DEVICE:-/dev/ttyUSB0}:/dev/ttyUSB0"
+
+    # ============================================================
+    # Environment Variables — sesuaikan dengan kondisi lapangan
+    # ============================================================
+    environment:
+      - TZ=Asia/Jakarta
+      # Port serial di DALAM container (selalu /dev/ttyUSB0 setelah mapping di atas)
+      - MODBUS_PORT=${MODBUS_PORT_CONTAINER:-/dev/ttyUSB0}
+      - MODBUS_BAUD=${MODBUS_BAUD:-9600}
+      # Port web server di dalam container (jangan diubah)
+      - WEB_PORT=8080
+      # IP & Port PLC Schneider M241 (Modbus TCP)
+      - PLC_HOST=${PLC_HOST:-10.10.10.4}
+      - PLC_PORT=${PLC_PORT:-502}
+      # Opsi RS485-to-TCP Gateway Inverter (PUSR TCP232-304 / Modbus TCP)
+      - INVERTER_GW_HOST=${INVERTER_GW_HOST:-}
+      - INVERTER_GW_PORT=${INVERTER_GW_PORT:-502}
+      - INVERTER_GW_PROTO=${INVERTER_GW_PROTO:-rtu_over_tcp}
+      - INVERTER_GW_TIMEOUT=${INVERTER_GW_TIMEOUT:-2.0}
+
+    # ============================================================
+    # Volume Mounts
+    # ============================================================
+    volumes:
+      # Mount config.json agar setting area tersimpan di host (tidak hilang saat rebuild)
+      - ./config.json:/app/config.json:rw
+      # Mount folder logs agar CSV telemetri tersimpan permanen di host
+      - ./logs:/app/logs:rw
+
+    # ============================================================
+    # Beri akses ke serial/USB device (diperlukan di Linux)
+    # ============================================================
+    privileged: false
+    group_add:
+      - dialout
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/live')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3

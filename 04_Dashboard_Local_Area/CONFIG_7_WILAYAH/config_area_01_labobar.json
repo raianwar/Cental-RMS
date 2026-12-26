@@ -1,0 +1,268 @@
+{
+  "version": "1.0.0",
+  "areaId": "area-01",
+  "areaName": "Desa Labobar",
+  "subTitle": "Klaster W3 - Maluku / Kepulauan Tanimbar",
+  "capacityKw": 160,
+  "location": "Desa Labobar, Kepulauan Tanimbar (Klaster W3)",
+  "gpsCoordinates": "-7.2239329, 131.4002401",
+  "mqtt": {
+    "enabled": true,
+    "brokerHost": "vps.smartsolar.id",
+    "port": 8883,
+    "useTls": true,
+    "clientId": "ssc-edge-area-01",
+    "username": "edge_w3_labobar",
+    "password": "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢",
+    "topicTelemetry": "ssc/w3/labobar/telemetry",
+    "topicStatus": "ssc/w3/labobar/status",
+    "topicControl": "ssc/w3/labobar/control",
+    "publishIntervalSec": 3
+  },
+  "hardware": {
+    "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",
+    "plcModel": "Schneider Modicon M241-24IO",
+    "inverterPrefix": "INV-LBB",
+    "inverterCount": 4,
+    "inverters": [
+      {
+        "id": 1,
+        "code": "INV-LBB-01",
+        "name": "Inverter 1",
+        "model": "Deye SUN-40K-SG01HP3-EU",
+        "capacityKw": 40,
+        "serialPort": "COM3",
+        "baudRate": 9600,
+        "port": 502,
+        "modbusId": 1,
+        "serialNumber": "2608296544",
+        "commType": "RS485 to Modbus TCP (10.10.10.6:502)",
+        "status": "Offline (Terputus)"
+      },
+      {
+        "id": 2,
+        "code": "INV-LBB-02",
+        "name": "Inverter 2",
+        "model": "Deye SUN-40K-SG01HP3-EU",
+        "capacityKw": 40,
+        "serialPort": "COM3",
+        "baudRate": 9600,
+        "port": 502,
+        "modbusId": 2,
+        "serialNumber": "2608296556",
+        "commType": "RS485 to Modbus TCP (10.10.10.6:502)",
+        "status": "Offline (Terputus)"
+      },
+      {
+        "id": 3,
+        "code": "INV-LBB-03",
+        "name": "Inverter 3",
+        "model": "Deye SUN-40K-SG01HP3-EU",
+        "capacityKw": 40,
+        "serialPort": "COM3",
+        "baudRate": 9600,
+        "port": 502,
+        "modbusId": 3,
+        "serialNumber": "-",
+        "commType": "RS485 to Modbus TCP (10.10.10.6:502)",
+        "status": "Offline (Terputus)"
+      },
+      {
+        "id": 4,
+        "code": "INV-LBB-04",
+        "name": "Inverter 4",
+        "model": "Deye SUN-40K-SG01HP3-EU",
+        "capacityKw": 40,
+        "serialPort": "COM3",
+        "baudRate": 9600,
+        "port": 502,
+        "modbusId": 4,
+        "serialNumber": "-",
+        "commType": "RS485 to Modbus TCP (10.10.10.6:502)",
+        "status": "Offline (Terputus)"
+      }
+    ],
+    "batteries": [
+      {
+        "id": 1,
+        "code": "BMS-LBB-01",
+        "name": "Baterai 1",
+        "model": "Deye High Voltage LiFePO4 BMS",
+        "hostInv": "Inverter 1 (Port CAN)",
+        "voltage": 512,
+        "capacityAh": 200,
+        "capacityKwh": 102.4,
+        "commType": "CAN Bus ke Inverter",
+        "status": "Offline (Terputus)"
+      },
+      {
+        "id": 2,
+        "code": "BMS-LBB-02",
+        "name": "Baterai 2",
+        "model": "Deye High Voltage LiFePO4 BMS",
+        "hostInv": "Inverter 2 (Port CAN)",
+        "voltage": 512,
+        "capacityAh": 200,
+        "capacityKwh": 102.4,
+        "commType": "CAN Bus ke Inverter",
+        "status": "Offline (Terputus)"
+      },
+      {
+        "id": 3,
+        "code": "BMS-LBB-03",
+        "name": "Baterai 3",
+        "model": "Deye High Voltage LiFePO4 BMS",
+        "hostInv": "Inverter 3 (Port CAN)",
+        "voltage": 512,
+        "capacityAh": 200,
+        "capacityKwh": 102.4,
+        "commType": "CAN Bus ke Inverter",
+        "status": "Offline (Terputus)"
+      },
+      {
+        "id": 4,
+        "code": "BMS-LBB-04",
+        "name": "Baterai 4",
+        "model": "Deye High Voltage LiFePO4 BMS",
+        "hostInv": "Inverter 4 (Port CAN)",
+        "voltage": 512,
+        "capacityAh": 200,
+        "capacityKwh": 102.4,
+        "commType": "CAN Bus ke Inverter",
+        "status": "Offline (Terputus)"
+      }
+    ],
+    "plcs": [
+      {
+        "id": 1,
+        "code": "PLC-M241-MAIN",
+        "name": "PLC Schneider Modicon M241 (Terintegrasi Power Meter PM2230)",
+        "model": "Schneider Modicon M241-24IO",
+        "ip": "10.10.10.4",
+        "port": 502,
+        "unitId": 1,
+        "role": "WebVisu SCADA, Kontaktor Interlock & Pembacaan PM2230 (%MW0..%MW29)",
+        "status": "Offline (Belum Terhubung)"
+      }
+    ],
+    "sensors": [
+      {
+        "id": 1,
+        "code": "PYR-LBB-01",
+        "param": "Radiasi Matahari (Solar Irradiance)",
+        "model": "Weather Station WP-2S",
+        "modbusId": 1,
+        "register": "0x0000",
+        "unit": "0 - 2000 W/mÂ²",
+        "commType": "USB to RS485 (COM3, 9600)",
+        "status": "Standby (Sensor Belum Terpasang)",
+        "serialPort": "COM3",
+        "baudRate": 9600
+      },
+      {
+        "id": 2,
+        "code": "TEMP-AMB-01",
+        "param": "Suhu Lingkungan (Ambient Air)",
+        "model": "PT100 RTD Industrial Probe",
+        "modbusId": 1,
+        "register": "0x0002",
+        "unit": "-40 s/d 85 Â°C",
+        "commType": "USB to RS485 (COM3, 9600)",
+        "status": "Standby (Sensor Belum Terpasang)",
+        "serialPort": "COM3",
+        "baudRate": 9600
+      }
+    ],
+    "bms": {
+      "code": "BMS-LBB-01",
+      "name": "Baterai 1"
+    },
+    "pyrano": {
+      "code": "PYR-LBB-01",
+      "name": "Radiasi Matahari (Solar Irradiance)",
+      "modbusId": 1,
+      "serialPort": "COM3",
+      "baudRate": 9600,
+      "commType": "USB to RS485 (COM3, 9600)"
+    },
+    "inverterGateway": {
+      "enabled": true,
+      "host": "10.10.10.6",
+      "port": 502,
+      "protocol": "rtu_over_tcp",
+      "timeout": 2.0
+    }
+  },
+  "rbac": {
+    "operator": {
+      "label": "Operator Lapangan",
+      "avatar": "ðŸ‘¤",
+      "badgeClass": "op",
+      "badgeColor": "#10b981",
+      "allowedTabs": [
+        "tab-operator",
+        "tab-devices",
+        "tab-logging"
+      ],
+      "canControlContactor": true,
+      "canResetTrip": false,
+      "canExportData": false,
+      "canEditConfig": false,
+      "dataLevel": "simple"
+    },
+    "supervisor": {
+      "label": "Supervisor Site",
+      "avatar": "ðŸ›¡ï¸",
+      "badgeClass": "spv",
+      "badgeColor": "#f59e0b",
+      "allowedTabs": [
+        "tab-operator",
+        "tab-devices",
+        "tab-logging"
+      ],
+      "canControlContactor": true,
+      "canResetTrip": true,
+      "canExportData": true,
+      "canEditConfig": false,
+      "dataLevel": "detailed"
+    },
+    "engineer": {
+      "label": "Lead Engineer",
+      "avatar": "âš¡",
+      "badgeClass": "eng",
+      "badgeColor": "#06b6d4",
+      "allowedTabs": [
+        "tab-operator",
+        "tab-devices",
+        "tab-logging",
+        "tab-settings"
+      ],
+      "canControlContactor": true,
+      "canResetTrip": true,
+      "canExportData": true,
+      "canEditConfig": true,
+      "dataLevel": "diagnostic"
+    },
+    "superadmin": {
+      "label": "Super Administrator",
+      "avatar": "ðŸ‘‘",
+      "badgeClass": "superadmin",
+      "badgeColor": "#a78bfa",
+      "allowedTabs": [
+        "tab-operator",
+        "tab-overview",
+        "tab-devices",
+        "tab-telemetry",
+        "tab-analytics",
+        "tab-logging",
+        "tab-settings"
+      ],
+      "canControlContactor": true,
+      "canResetTrip": true,
+      "canExportData": true,
+      "canEditConfig": true,
+      "dataLevel": "diagnostic"
+    }
+  },
+  "lastUpdated": "2026-10-24T06:07:09.176Z"
+}

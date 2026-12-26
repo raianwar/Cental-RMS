@@ -1,0 +1,129 @@
+================================================================================
+   PANDUAN PRAKTIS & SUPER MUDAH SETUP SCADA MONITORING PLTS HYBRID 3T
+   (Untuk Teknisi & Operator Lapangan - Tanpa Perlu Jago IT, Cukup 1-2-3)
+================================================================================
+
+Halo Tim Lapangan!
+Panduan ini dirancang dengan bahasa yang sangat sederhana agar siapa pun bisa
+langsung memasang dan menyalakan sistem SCADA PLTS ini sampai berhasil 100%.
+TIDAK PERLU install software tambahan, TIDAK PERLU internet, dan TIDAK PERLU
+mengetik kode rumit.
+
+File Panduan versi Microsoft Word (.docx) yang sudah dilengkapi kotak tempat
+menaruh foto screenshot juga telah disediakan di folder ini:
+==> "PANDUAN_SETUP_SCADA_PLTS_3T.docx"
+
+--------------------------------------------------------------------------------
+KONSEP MUDAH: "ANALONG NOMOR KAMAR HOTEL" (JARINGAN SATU LORONG 10.10.10.x)
+--------------------------------------------------------------------------------
+Semua kabel LAN dicolokkan ke Switch Industri DIEWU TXI181 yang sama:
+1. Komputer / PC Dashboard = Nomor Kamar: 10.10.10.2  (Port Web: 8080)
+2. PLC Schneider M241      = Nomor Kamar: 10.10.10.4  (Port: 502, ID: 1)
+3. Converter RS485 PUSR    = Nomor Kamar: 10.10.10.6  (Port: 502)
+   * Subnet Mask semuanya  = 255.255.255.0
+   * Gateway               = (Biarkan KOSONG)
+
+--------------------------------------------------------------------------------
+LANGKAH 1: UBAH IP CONVERTER MODBUS KE 10.10.10.6
+--------------------------------------------------------------------------------
+(Catatan: Ini HANYA DILAKUKAN SEKALI SAJA saat converter baru dibuka dari kardus!)
+
+1. Colokkan kabel LAN dari Converter ke Laptop Anda, lalu colok adaptor listriknya.
+2. Di Laptop Anda, atur IP sementara ke: 192.168.0.200 (Subnet: 255.255.255.0).
+3. Buka browser Chrome / Edge, ketik alamat: http://192.168.0.7
+   (Username: admin | Password: admin)
+4. Masuk ke menu "IP Configuration" / "Network Settings":
+   - IP Address : Ganti menjadi 10.10.10.6   <-- (PENTING!)
+   - Subnet Mask: 255.255.255.0
+   - Gateway    : (Kosongkan)
+5. Masuk ke menu "Serial Port" / "Port Settings":
+   - Baud Rate  : 9600 bps
+   - Data Bits  : 8 | Parity: None | Stop Bits: 1
+   - Mode Kerja : TCP Server (atau Modbus TCP / RTU over TCP)
+   - Port Lokal : 502
+6. Klik tombol "SAVE" / "APPLY" lalu klik "REBOOT / RESTART". Selesai!
+   (Panduan bergambar lengkap ada di file: "PANDUAN_SETUP_IP_CONVERTER.txt")
+
+--------------------------------------------------------------------------------
+LANGKAH 2: COLOKKAN KABEL FISIK DI PANEL GARDU
+--------------------------------------------------------------------------------
+A. KABEL LAN (RJ45):
+   Colokkan kabel LAN ke Switch DIEWU TXI181 (bebas lubang nomor berapa saja):
+   - Kabel LAN dari Komputer PC AIO -> ke Switch DIEWU
+   - Kabel LAN dari PLC Schneider   -> ke Switch DIEWU
+   - Kabel LAN dari Converter PUSR  -> ke Switch DIEWU
+   - Nyalakan adaptor listrik Switch & Converter.
+
+B. KABEL RS-485 (Kabel Komunikasi Inverter Deye & Sensor Cuaca):
+   Pasang ke terminal hijau di sisi Converter:
+   - Terminal A (+) -> Hubungkan ke kabel RS-485 (+) Inverter Deye
+   - Terminal B (-) -> Hubungkan ke kabel RS-485 (-) Inverter Deye
+   * TIPS: Jika lampu RX di converter tidak berkedip atau data belum terbaca,
+     jangan panik! Biasanya kabel A dan B terbalik. Cukup tukar posisi kabel A dan B.
+
+--------------------------------------------------------------------------------
+LANGKAH 3: PASANG PROGRAM KE KOMPUTER GARDU (SISTEM 1-KLIK)
+--------------------------------------------------------------------------------
+1. Colok Flashdisk ke Komputer All-in-One Gardu.
+2. Salin (Copy) folder ini ke Drive C: komputer Anda, 
+   beri nama folder: "C:\SSC_PLTS_DASHBOARD"
+3. Buka folder tersebut di Drive C:, cari file bernama:
+   ==> "1_KLIK_MULAI_DASHBOARD.bat"
+4. KLIK KANAN pada file tersebut, lalu pilih: "Run as administrator".
+5. Selesai! Program secara otomatis akan:
+   [v] Mengatur IP Komputer menjadi 10.10.10.2 otomatis (tidak perlu ketik manual!)
+   [v] Mengaktifkan Auto-Start (otomatis nyala saat komputer baru hidup)
+   [v] Membuatkan icon pintasan di layar Desktop depan
+   [v] Membuka browser menampilkan halaman SCADA!
+
+--------------------------------------------------------------------------------
+LANGKAH 4: PILIH NAMA DESA / WILAYAH (HANYA 1 KALI DI BROWSER)
+--------------------------------------------------------------------------------
+Saat browser terbuka pertama kali:
+1. Pilih Nama Wilayah Anda dari menu pilihan:
+   - Area 01 : Labobar (W3)      -> 160 kW, 4 Inverter
+   - Area 02 : Nurkat (W3)       -> 160 kW, 4 Inverter
+   - Area 03 : Natahabe Woja (W5)-> 150 kW, 3 Inverter
+   - Area 04 : Romnus (W3)       -> 120 kW, 3 Inverter
+   - Area 05 : Lingada (W3)      -> 120 kW, 3 Inverter
+   - Area 06 : Langaliwu (W5)    -> 140 kW, 4 Inverter
+   - Area 07 : Samparong (W5)    -> 250 kW, 5 Inverter
+   (Semua kapasitas kW dan jumlah inverter langsung terisi otomatis!)
+2. Masukkan Nama Teknisi yang bertugas & buat Password.
+3. Klik tombol hijau: "SIMPAN & TERAPKAN KONFIGURASI".
+   Pengaturan ini TERSIMPAN SELAMANYA, tidak akan hilang meski komputer mati listrik!
+
+--------------------------------------------------------------------------------
+LANGKAH 5: CARA CEK APAKAH SUDAH ONLINE (SUKSES 100%)
+--------------------------------------------------------------------------------
+1. Lihat di Layar Dashboard:
+   - Status Inverter 1..4 berwarna HIJAU (ONLINE).
+   - Status PLC Schneider berwarna HIJAU (ONLINE).
+   - Angka Tegangan (V), Arus (A), dan Daya (kW) bergerak aktif.
+2. Lihat Lampu Fisik di Kotak Converter PUSR:
+   - Lampu TX (Kirim) dan RX (Terima) KEDUANYA BERKEDIP BERSAMAAN tiap 2-3 detik.
+   (Artinya Komputer dan Inverter sudah saling bicara dengan lancar!)
+
+--------------------------------------------------------------------------------
+LANGKAH 6: SETTING BIOS AGAR PC NYALA SENDIRI SAAT LISTRIK HIDUP
+--------------------------------------------------------------------------------
+Agar petugas tidak perlu repot menekan tombol power PC setelah mati lampu:
+1. Nyalakan PC, langsung tekan-tekan tombol DELETE (DEL) atau F2 di keyboard
+   sampai masuk ke layar BIOS.
+2. Masuk ke menu "Advanced" atau "Power Management Setup".
+3. Cari tulisan "Restore on AC Power Loss" atau "AC Power Recovery".
+4. Ubah pilihannya menjadi: [ POWER ON ] (atau Last State).
+5. Tekan tombol F10 di keyboard, lalu pilih YES / OK.
+   Sekarang, setiap kali listrik PLN / Genset masuk, PC akan langsung menyala sendiri
+   dan langsung membuka layar monitoring SCADA!
+
+--------------------------------------------------------------------------------
+DAFTAR FILE PENDUKUNG DI FOLDER INI:
+--------------------------------------------------------------------------------
+- 1_KLIK_MULAI_DASHBOARD.bat  : Menjalankan SCADA & setting IP 10.10.10.2 otomatis.
+- 2_SETUP_WILAYAH_BROWSER.bat : Membuka form ganti nama desa/wilayah di browser.
+- 3_CEK_KONEKSI_DEVICE.bat    : Menguji koneksi kabel ke PLC dan Inverter.
+- 4_HAPUS_AUTOSTART_WINDOWS.bat: Mematikan fungsi auto-start jika diperlukan.
+- 5_BACKUP_DATABASE.bat       : Mencadangkan data riwayat kWh & grafik energi.
+- 6_DIAGNOSTIK_JARINGAN.bat   : Cek ping otomatis ke 10.10.10.4 & 10.10.10.6.
+================================================================================

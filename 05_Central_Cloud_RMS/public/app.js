@@ -1,0 +1,1010 @@
+// ============================================================================
+// SSC CENTRAL CLOUD RMS — 7 AREA FLEET OVERVIEW & MAP DASHBOARD
+// ============================================================================
+
+const appState = {
+  fleet: null,
+  activePage: "overview", // "overview" | "map" | "export"
+  clusterFilter: "ALL",
+  selectedAreaId: null,
+  historyHours: 1,
+  exportPage: 1,
+  exportTotalPages: 1,
+  map: null,
+  markers: {},
+  tileLayer: null,
+  mapStyle: "osm",
+  trendChart: null,
+  compareChart: null
+};
+
+// ---------------- MULTI-TIMEZONE CLOCKS (WIB, WITA, WIT) ----------------
+function formatTzTime(dateObj, timeZone, withSeconds = true) {
+  try {
+    return dateObj.toLocaleTimeString("id-ID", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      ...(withSeconds ? { second: "2-digit" } : {}),
+      hour12: false
+    }).replace(/\./g, ":");
+  } catch (e) {
+    return "--:--";
+  }
+}
+
+function updateClock() {
+  const now = new Date();
+  const elWib = document.getElementById("clockWib");
+  const elWita = document.getElementById("clockWita");
+  const elWit = document.getElementById("clockWit");
+  if (elWib) elWib.textContent = formatTzTime(now, "Asia/Jakarta", true);
+  if (elWita) elWita.textContent = formatTzTime(now, "Asia/Makassar", true);
+  if (elWit) elWit.textContent = formatTzTime(now, "Asia/Jayapura", true);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ---------------- PAGE NAVIGATION ----------------
+function switchPage(page) {
+  appState.activePage = page;
+  document.getElementById("page-overview")?.classList.toggle("active", page === "overview");
+  document.getElementById("page-map")?.classList.toggle("active", page === "map");
+  document.getElementById("page-export")?.classList.toggle("active", page === "export");
+  document.getElementById("navTabOverview")?.classList.toggle("active", page === "overview");
+  document.getElementById("navTabMap")?.classList.toggle("active", page === "map");
+  document.getElementById("navTabExport")?.classList.toggle("active", page === "export");
+
+  if (page === "map") {
+    if (!appState.map) {
+      initMap();
+      if (appState.fleet) syncMapMarkers(appState.fleet.areas || []);
+    } else {
+      setTimeout(() => appState.map.invalidateSize(), 120);
+    }
+  } else if (page === "export") {
+    loadExportPreview(1);
+  }
+}
+
+// ---------------- THEME ----------------
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute("data-theme") !== "light";
+  const next = isDark ? "light" : "dark";
+  html.setAttribute("data-theme", next);
+  localStorage.setItem("ssc_central_theme", next);
+  document.getElementById("themeIcon").textContent = next === "dark" ? "🌙" : "☀";
+  document.getElementById("themeLabel").textContent = next === "dark" ? "DARK" : "LIGHT";
+  updateMapTileLayer(next);
+  updateChartsTheme();
+}
+
+(function initTheme() {
+  const saved = localStorage.getItem("ssc_central_theme") || "dark";
+  document.documentElement.setAttribute("data-theme", saved);
+  const ic = document.getElementById("themeIcon");
+  const lb = document.getElementById("themeLabel");
+  if (ic) ic.textContent = saved === "dark" ? "🌙" : "☀";
+  if (lb) lb.textContent = saved === "dark" ? "DARK" : "LIGHT";
+})();
+
+// ---------------- LEAFLET MAP ----------------
+function initMap() {
+  const container = document.getElementById("fleetMap");
+  if (!container || typeof L === "undefined") {
+    if (container) {
+      container.innerHTML = `<div style="display:flex;height:100%;align-items:center;justify-content:center;color:#94a3b8;font-size:0.85rem;">Peta interaktif membutuhkan akses Leaflet CDN.</div>`;
+    }
+    return;
+  }
+
+  appState.map = L.map("fleetMap", {
+    center: [-7.7, 126.5],
+    zoom: 6,
+    zoomControl: true
+  });
+
+  const theme = document.documentElement.getAttribute("data-theme") || "dark";
+  updateMapTileLayer(theme);
+}
+
+function setMapStyle(style) {
+  appState.mapStyle = style;
+  document.getElementById("btnStyleOsm")?.classList.toggle("active", style === "osm");
+  document.getElementById("btnStyleSat")?.classList.toggle("active", style === "satellite");
+  const theme = document.documentElement.getAttribute("data-theme") || "dark";
+  updateMapTileLayer(theme);
+}
+
+function updateMapTileLayer(theme) {
+  if (!appState.map || typeof L === "undefined") return;
+  if (appState.tileLayer) {
+    appState.map.removeLayer(appState.tileLayer);
+  }
+  const mapEl = document.getElementById("fleetMap");
+  if (appState.mapStyle === "satellite") {
+    if (mapEl) mapEl.classList.remove("map-osm-dark");
+    appState.tileLayer = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { attribution: "Tiles &copy; Esri World Imagery", maxZoom: 18 }
+    ).addTo(appState.map);
+  } else {
+    if (mapEl) mapEl.classList.add("map-osm-dark");
+    appState.tileLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 18
+    }).addTo(appState.map);
+  }
+}
+
+function zoomMap(target) {
+  ["btnZoomAll", "btnZoomW3", "btnZoomW5"].forEach((id) => {
+    document.getElementById(id)?.classList.remove("active");
+  });
+  if (!appState.map) return;
+
+  if (target === "W3") {
+    document.getElementById("btnZoomW3")?.classList.add("active");
+    appState.map.flyTo([-7.18, 131.43], 9, { duration: 0.9 });
+  } else if (target === "W5") {
+    document.getElementById("btnZoomW5")?.classList.add("active");
+    appState.map.flyTo([-8.23, 121.93], 10, { duration: 0.9 });
+  } else {
+    document.getElementById("btnZoomAll")?.classList.add("active");
+    appState.map.flyTo([-7.7, 126.5], 6, { duration: 0.9 });
+  }
+}
+
+function syncMapMarkers(areas) {
+  if (!appState.map || typeof L === "undefined") return;
+
+  areas.forEach((a) => {
+    const m = a.metrics || {};
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="custom-pin ${a.health}" title="${a.areaName}"></div>`,
+      iconSize: [18, 18],
+      iconAnchor: [9, 9]
+    });
+
+    const popupHtml = `
+      <div style="font-family:Inter,sans-serif;min-width:210px;">
+        <div style="font-weight:800;font-size:0.92rem;margin-bottom:3px;">${a.areaName}</div>
+        <div style="font-size:0.72rem;color:#64748b;margin-bottom:8px;">${a.subTitle} • ${a.capacityKw} kWp</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.78rem;margin-bottom:8px;">
+          <div>☀ PV: <strong>${Number(m.pvKw || 0).toFixed(1)} kW</strong></div>
+          <div>⚡ Beban: <strong>${Number(m.loadKw || 0).toFixed(1)} kW</strong></div>
+          <div>🔋 SOC: <strong>${Number(m.avgSoc || 0).toFixed(1)}%</strong></div>
+          <div>🌤 GHI: <strong>${Math.round(m.irradiance || 0)} W/m²</strong></div>
+        </div>
+        <button onclick="openAreaDrawer('${a.areaId}')" style="width:100%;padding:5px 8px;border:none;border-radius:6px;background:#0284c7;color:#fff;font-weight:700;font-size:0.74rem;cursor:pointer;">
+          Lihat Detail Perangkat →
+        </button>
+      </div>
+    `;
+
+    if (!appState.markers[a.areaId]) {
+      const marker = L.marker([a.lat, a.lng], { icon }).addTo(appState.map);
+      marker.bindPopup(popupHtml);
+      appState.markers[a.areaId] = marker;
+    } else {
+      appState.markers[a.areaId].setIcon(icon);
+      appState.markers[a.areaId].setPopupContent(popupHtml);
+    }
+  });
+}
+
+// ---------------- CHART.JS GRAPHS ----------------
+function getChartColors() {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  return {
+    text: isLight ? "#475569" : "#94a3b8",
+    grid: isLight ? "rgba(15, 23, 42, 0.08)" : "rgba(148, 163, 184, 0.12)"
+  };
+}
+
+function initCharts() {
+  if (typeof Chart === "undefined") return;
+  const col = getChartColors();
+
+  const ctxTrend = document.getElementById("fleetTrendChart")?.getContext("2d");
+  if (ctxTrend) {
+    appState.trendChart = new Chart(ctxTrend, {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: "Total PV (kW)",
+            data: [],
+            borderColor: "#fbbf24",
+            backgroundColor: "rgba(251, 191, 36, 0.14)",
+            borderWidth: 2,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+            yAxisID: "y"
+          },
+          {
+            label: "Total Beban Warga (kW)",
+            data: [],
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.12)",
+            borderWidth: 2,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+            yAxisID: "y"
+          },
+          {
+            label: "Radiasi Rata-rata (W/m²)",
+            data: [],
+            borderColor: "#a78bfa",
+            borderDash: [5, 4],
+            borderWidth: 1.8,
+            fill: false,
+            tension: 0.3,
+            pointRadius: 0,
+            yAxisID: "y1"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { labels: { color: col.text, font: { size: 11, weight: "600" } } }
+        },
+        scales: {
+          x: { ticks: { color: col.text, maxTicksLimit: 10 }, grid: { color: col.grid } },
+          y: {
+            position: "left",
+            beginAtZero: true,
+            title: { display: true, text: "Daya (kW)", color: col.text, font: { size: 11 } },
+            ticks: { color: col.text },
+            grid: { color: col.grid }
+          },
+          y1: {
+            position: "right",
+            beginAtZero: true,
+            suggestedMax: 1000,
+            title: { display: true, text: "GHI (W/m²)", color: col.text, font: { size: 11 } },
+            ticks: { color: col.text },
+            grid: { drawOnChartArea: false }
+          }
+        }
+      }
+    });
+  }
+
+  const ctxComp = document.getElementById("areaCompareChart")?.getContext("2d");
+  if (ctxComp) {
+    appState.compareChart = new Chart(ctxComp, {
+      type: "bar",
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: "Solar PV (kW)",
+            data: [],
+            backgroundColor: "rgba(251, 191, 36, 0.8)",
+            borderRadius: 5
+          },
+          {
+            label: "Beban Warga (kW)",
+            data: [],
+            backgroundColor: "rgba(56, 189, 248, 0.85)",
+            borderRadius: 5
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: col.text, font: { size: 11, weight: "600" } } }
+        },
+        scales: {
+          x: { ticks: { color: col.text, font: { size: 10 } }, grid: { display: false } },
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: "Daya (kW)", color: col.text, font: { size: 11 } },
+            ticks: { color: col.text },
+            grid: { color: col.grid }
+          }
+        }
+      }
+    });
+  }
+}
+
+function updateChartsTheme() {
+  const col = getChartColors();
+  [appState.trendChart, appState.compareChart].forEach((ch) => {
+    if (!ch) return;
+    ch.options.plugins.legend.labels.color = col.text;
+    Object.values(ch.options.scales).forEach((sc) => {
+      if (sc.ticks) sc.ticks.color = col.text;
+      if (sc.title) sc.title.color = col.text;
+      if (sc.grid && sc.grid.drawOnChartArea !== false) sc.grid.color = col.grid;
+    });
+    ch.update("none");
+  });
+}
+
+function setHistoryHours(hrs) {
+  appState.historyHours = hrs;
+  ["btnHist1h", "btnHist6h", "btnHist24h"].forEach((id) => document.getElementById(id)?.classList.remove("active"));
+  document.getElementById(`btnHist${hrs}h`)?.classList.add("active");
+  fetchFleetHistory();
+}
+
+async function fetchFleetHistory() {
+  if (!appState.trendChart) return;
+  try {
+    const res = await fetch(`/api/fleet/history?hours=${appState.historyHours}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const series = data.series || [];
+    appState.trendChart.data.labels = series.map((p) => p.ts);
+    appState.trendChart.data.datasets[0].data = series.map((p) => p.pvKw);
+    appState.trendChart.data.datasets[1].data = series.map((p) => p.loadKw);
+    appState.trendChart.data.datasets[2].data = series.map((p) => p.irradiance);
+    appState.trendChart.update("none");
+  } catch (e) {
+    // abaikan sementara
+  }
+}
+
+function updateCompareChart(areas) {
+  if (!appState.compareChart || !areas) return;
+  appState.compareChart.data.labels = areas.map((a) => a.areaName.replace("Desa ", ""));
+  appState.compareChart.data.datasets[0].data = areas.map((a) => Number(a.metrics?.pvKw || 0));
+  appState.compareChart.data.datasets[1].data = areas.map((a) => Number(a.metrics?.loadKw || 0));
+  appState.compareChart.update("none");
+}
+
+// ---------------- FETCH & RENDER FLEET ----------------
+async function fetchFleet() {
+  try {
+    const res = await fetch("/api/fleet");
+    if (!res.ok) return;
+    const data = await res.json();
+    appState.fleet = data;
+    renderHeaderMqtt(data.mqtt);
+    renderKpis(data.summary, data.clusters, data.mqtt);
+    renderOverviewPanels(data.summary, data.areas || []);
+    updateCompareChart(data.areas || []);
+    if (appState.map) syncMapMarkers(data.areas || []);
+    renderAreaCards();
+
+    if (appState.selectedAreaId) {
+      refreshOpenDrawer(appState.selectedAreaId);
+    }
+  } catch (err) {
+    const dot = document.getElementById("mqttDot");
+    const txt = document.getElementById("mqttStatusText");
+    if (dot) dot.className = "dot offline";
+    if (txt) txt.textContent = "Server Pusat Terputus";
+  }
+}
+
+function renderHeaderMqtt(mqtt) {
+  const dot = document.getElementById("mqttDot");
+  const txt = document.getElementById("mqttStatusText");
+  if (!mqtt) return;
+  if (mqtt.connected) {
+    dot.className = "dot online";
+    const modeLabel = mqtt.mode === "built-in-broker" ? "Built-in Broker :1883" : mqtt.broker;
+    txt.textContent = `MQTT Aktif (${modeLabel})`;
+  } else {
+    dot.className = "dot offline";
+    txt.textContent = `MQTT Offline (${mqtt.broker || "-"})`;
+  }
+}
+
+function renderKpis(s, clusters, mqtt) {
+  if (!s) return;
+  document.getElementById("kpiTotalPv").textContent = s.totalPvKw.toFixed(1);
+  document.getElementById("kpiTotalCap").textContent = `${s.totalCapacityKw.toLocaleString("id-ID")} kWp`;
+  document.getElementById("kpiUtilPct").textContent = `${s.utilizationPct.toFixed(1)}%`;
+  document.getElementById("kpiPvBar").style.width = `${Math.min(100, s.utilizationPct)}%`;
+
+  document.getElementById("kpiTotalLoad").textContent = s.totalLoadKw.toFixed(1);
+  document.getElementById("kpiLoadKwh").textContent = `${s.totalTodayLoadKwh.toFixed(1)} kWh`;
+  const netKw = s.totalPvKw - s.totalLoadKw;
+  const netFlowEl = document.getElementById("kpiNetFlow");
+  netFlowEl.textContent = netKw >= 0 ? `Surplus +${netKw.toFixed(1)} kW` : `Beban ${netKw.toFixed(1)} kW`;
+  netFlowEl.className = netKw >= 0 ? "text-green" : "text-amber";
+
+  document.getElementById("kpiAvgSoc").textContent = s.avgFleetSoc.toFixed(1);
+  document.getElementById("kpiSocBar").style.width = `${Math.min(100, s.avgFleetSoc)}%`;
+  document.getElementById("kpiBatKw").textContent = `${s.totalBatKw >= 0 ? "+" : ""}${s.totalBatKw.toFixed(1)} kW`;
+
+  document.getElementById("kpiPvKwh").textContent = s.totalTodayPvKwh.toFixed(1);
+  const netKwhEl = document.getElementById("kpiNetKwh");
+  netKwhEl.textContent = `${s.fleetNetTodayKwh >= 0 ? "+" : ""}${s.fleetNetTodayKwh.toFixed(1)} kWh`;
+  netKwhEl.className = s.fleetNetTodayKwh >= 0 ? "text-green" : "text-red";
+  document.getElementById("kpiPacketCount").textContent = `${(mqtt?.totalPackets || 0).toLocaleString("id-ID")} pkt`;
+
+  document.getElementById("kpiOnlineAreas").textContent = s.onlineAreas;
+  const navBadge = document.getElementById("navOnlineBadge");
+  if (navBadge) navBadge.textContent = `${s.onlineAreas}/${s.totalAreas}`;
+
+  const alertEl = document.getElementById("kpiAlertSummaryText");
+  if (s.criticalAlerts > 0) {
+    alertEl.innerHTML = `Proteksi: <strong class="text-red">${s.criticalAlerts} Fault Kritis</strong>`;
+  } else if (s.warningAlerts > 0) {
+    alertEl.innerHTML = `Proteksi: <strong class="text-amber">${s.warningAlerts} Peringatan</strong>`;
+  } else {
+    alertEl.innerHTML = `Proteksi: <strong class="text-green">Normal (0 Alarm)</strong>`;
+  }
+
+  if (clusters && clusters.length >= 2) {
+    const w3 = clusters.find((c) => c.id === "W3");
+    const w5 = clusters.find((c) => c.id === "W5");
+    if (w3) document.getElementById("kpiW3Stat").textContent = `W3 Maluku: ${w3.online}/${w3.total} Online`;
+    if (w5) document.getElementById("kpiW5Stat").textContent = `W5 NTT: ${w5.online}/${w5.total} Online`;
+  }
+}
+
+// ---------------- OVERVIEW 7 WILAYAH PANELS ----------------
+function getWeatherIcon(cond) {
+  if (cond === "Cerah Terik") return "☀";
+  if (cond === "Cerah Berawan") return "⛅";
+  if (cond === "Berawan / Mendung") return "☁";
+  if (cond === "Gelap / Malam") return "🌙";
+  return "—";
+}
+
+function renderOverviewPanels(s, areas) {
+  if (!s) return;
+
+  // 1. Weather Summary
+  document.getElementById("ovWeatherOnlinePill").textContent = `${s.weatherOnlineCount || 0}/7 Sensor Aktif`;
+  document.getElementById("ovAvgIrrad").textContent = `${Math.round(s.avgFleetIrradiance || 0)} W/m²`;
+  document.getElementById("ovAvgTemp").textContent = `${Number(s.avgFleetTemp || 0).toFixed(1)} °C`;
+  document.getElementById("ovAvgHum").textContent = `${Number(s.avgFleetHumidity || 0).toFixed(1)} %`;
+  document.getElementById("ovAvgInsol").textContent = `${Number(s.avgFleetInsolation || 0).toFixed(2)} kWh/m²`;
+
+  const wList = document.getElementById("ovWeatherList");
+  if (wList) {
+    const nowDt = new Date();
+    wList.innerHTML = areas
+      .map((a) => {
+        const m = a.metrics || {};
+        const cond = a.online ? m.weatherCondition || "Standby" : "Offline";
+        const icon = getWeatherIcon(cond);
+        const tzLbl = a.tzLabel || (a.cluster === "W3" ? "WIT" : "WITA");
+        const tzIana = a.timezone || (a.cluster === "W3" ? "Asia/Jayapura" : "Asia/Makassar");
+        const localHm = formatTzTime(nowDt, tzIana, false);
+        const tzCls = tzLbl === "WITA" ? "wita" : "";
+        return `
+          <div class="ov-row" onclick="openAreaDrawer('${a.areaId}')">
+            <div class="ov-row-left">
+              <span class="ov-row-icon">${icon}</span>
+              <div>
+                <div class="ov-row-title">${a.areaName} <span class="tz-pill-inline ${tzCls}">${localHm} ${tzLbl}</span></div>
+                <div class="ov-row-sub">Klaster ${a.cluster} • ${cond}</div>
+              </div>
+            </div>
+            <div class="ov-row-metrics">
+              <span class="text-amber">${Math.round(m.irradiance || 0)} W/m²</span>
+              <span class="text-cyan">${Number(m.ambientTemp || 0).toFixed(1)}°C</span>
+              <span>${Number(m.humidity || 0).toFixed(0)}%RH</span>
+              <span>${Number(m.windSpeed || 0).toFixed(1)} m/s</span>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  // 2. Battery Health Summary
+  document.getElementById("ovBatOnlinePill").textContent = `${s.totalBatOnline || 0}/${s.totalBatInstalled || 26} BMS Online`;
+  document.getElementById("ovTotalBatCap").textContent = `${Number(s.totalBatteryCapacityKwh || 7966.72).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kWh`;
+  document.getElementById("ovBatAvgSoc").textContent = `${Number(s.avgFleetSoc || 0).toFixed(1)} %`;
+  document.getElementById("ovBatAvgSoh").textContent = `${Number(s.avgFleetSoh || 0).toFixed(1)} %`;
+  document.getElementById("ovBatTempStat").textContent = `${Number(s.avgFleetBatTemp || 0).toFixed(1)} / ${Number(s.maxFleetBatTemp || 0).toFixed(1)} °C`;
+
+  const bList = document.getElementById("ovBatteryList");
+  if (bList) {
+    bList.innerHTML = areas
+      .map((a) => {
+        const m = a.metrics || {};
+        const bh = a.online ? m.batHealthStatus || "OFFLINE" : "OFFLINE";
+        const badgeCls =
+          bh === "SEHAT" ? "online" : bh === "PERHATIAN" ? "warning" : bh === "ALARM" ? "critical" : "offline";
+        const soc = Number(m.avgSoc || 0);
+        return `
+          <div class="ov-row" onclick="openAreaDrawer('${a.areaId}')">
+            <div class="ov-row-left">
+              <span class="ov-row-icon">🔋</span>
+              <div>
+                <div class="ov-row-title">${a.areaName}</div>
+                <div class="ov-row-sub">${m.batOnline || 0}/${m.batTotal || 4} BMS • ${Number(a.batteryCapacityKwh || 0).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kWh</div>
+              </div>
+            </div>
+            <div class="ov-row-metrics">
+              <div class="ov-bar-mini"><div class="kpi-bar-fill bess" style="width:${Math.min(100, soc)}%;"></div></div>
+              <span>SOC <strong>${soc.toFixed(0)}%</strong></span>
+              <span>SOH ${Number(m.avgSoh || 0).toFixed(0)}%</span>
+              <span>${Number(m.avgBatTemp || 0).toFixed(1)}°C</span>
+              <span class="badge-state ${badgeCls}">${bh}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  // 3. Performance & Status PLTS Matrix Table
+  document.getElementById("ovFleetPr").textContent = `${Number(s.avgFleetPrPct || 0).toFixed(1)}%`;
+  document.getElementById("ovFleetYield").textContent = `${Number(s.fleetSpecificYield || 0).toFixed(2)} kWh/kWp`;
+  document.getElementById("ovInvTotalStat").textContent = `${s.totalInvOnline || 0}/${s.totalInvInstalled || 26}`;
+  document.getElementById("ovContactorStat").textContent = `${s.contactorsOn || 0}/7`;
+
+  const tbody = document.getElementById("ovStatusTableBody");
+  if (tbody) {
+    tbody.innerHTML = areas
+      .map((a) => {
+        const m = a.metrics || {};
+        const stateText =
+          a.health === "online"
+            ? "ONLINE"
+            : a.health === "warning"
+            ? "PERINGATAN"
+            : a.health === "critical"
+            ? "FAULT"
+            : "OFFLINE";
+        const contHtml = !a.online
+          ? `<span style="color:var(--text-dim);">OFFLINE</span>`
+          : m.contactorClosed
+          ? `<span class="text-green">● ON (Closed)</span>`
+          : `<span class="text-amber">○ OFF (Open)</span>`;
+        const alarmHtml =
+          m.criticalCount > 0
+            ? `<span class="text-red">${m.criticalCount} Fault</span>`
+            : m.warningCount > 0
+            ? `<span class="text-amber">${m.warningCount} Warn</span>`
+            : `<span class="text-green">Normal</span>`;
+        const tzLbl = a.tzLabel || (a.cluster === "W3" ? "WIT" : "WITA");
+        const tzCls = tzLbl === "WITA" ? "wita" : "";
+        return `
+          <tr onclick="openAreaDrawer('${a.areaId}')">
+            <td><strong>${a.areaName}</strong><div style="font-size:0.69rem;color:var(--text-muted);">${a.areaId.toUpperCase()} • Klaster ${a.cluster} <span class="tz-pill-inline ${tzCls}">${tzLbl}</span></div></td>
+            <td><span class="badge-state ${a.health}">${stateText}</span></td>
+            <td class="mono">${m.invOnline || 0}/${m.invTotal || 4}</td>
+            <td class="mono">${m.batOnline || 0}/${m.batTotal || 4} (${Number(m.avgSoc || 0).toFixed(0)}%)</td>
+            <td>${contHtml}</td>
+            <td class="mono text-amber">${Number(m.pvKw || 0).toFixed(1)} / ${a.capacityKw} kW</td>
+            <td class="mono text-cyan">${Number(m.loadKw || 0).toFixed(1)} kW</td>
+            <td class="mono">${Number(m.todayPvKwh || 0).toFixed(1)} kWh</td>
+            <td class="mono">${Number(m.performanceRatioPct || 0).toFixed(1)}% • ${Number(m.specificYield || 0).toFixed(2)}</td>
+            <td>${alarmHtml}</td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+}
+
+// ---------------- FILTER & AREA CARDS (PAGE 2) ----------------
+function setClusterFilter(cluster, btn) {
+  appState.clusterFilter = cluster;
+  document.querySelectorAll(".cluster-tabs .btn-chip").forEach((b) => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderAreaCards();
+}
+
+function renderAreaCards() {
+  const grid = document.getElementById("areasGrid");
+  if (!grid || !appState.fleet) return;
+
+  const statusFilter = document.getElementById("statusFilter")?.value || "ALL";
+  const q = (document.getElementById("searchAreaInput")?.value || "").trim().toLowerCase();
+
+  const filtered = (appState.fleet.areas || []).filter((a) => {
+    if (appState.clusterFilter !== "ALL" && a.cluster !== appState.clusterFilter) return false;
+    if (statusFilter === "ONLINE" && !a.online) return false;
+    if (statusFilter === "OFFLINE" && a.online) return false;
+    if (statusFilter === "ALERT" && a.health !== "warning" && a.health !== "critical") return false;
+    if (q && !a.areaName.toLowerCase().includes(q) && !a.areaId.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:28px;color:var(--text-muted);">Tidak ada area yang sesuai dengan filter.</div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map((a) => {
+      const m = a.metrics || {};
+      const stateText =
+        a.health === "online"
+          ? "ONLINE"
+          : a.health === "warning"
+          ? "PERINGATAN"
+          : a.health === "critical"
+          ? "FAULT KRITIS"
+          : "OFFLINE";
+
+      const contactorBadge = m.contactorClosed
+        ? `<span class="text-green">● Kontaktor ON</span>`
+        : `<span class="text-amber">○ ${m.contactorStatus || "OFF"}</span>`;
+
+      const lastSeen = a.online
+        ? `Update ${a.ageSeconds}d lalu`
+        : a.lastUpdated
+        ? `Terakhir: ${a.lastUpdated}`
+        : "Belum ada data uplink";
+
+      const tzLbl = a.tzLabel || (a.cluster === "W3" ? "WIT" : "WITA");
+      const tzIana = a.timezone || (a.cluster === "W3" ? "Asia/Jayapura" : "Asia/Makassar");
+      const localHm = formatTzTime(new Date(), tzIana, false);
+      const tzCls = tzLbl === "WITA" ? "wita" : "";
+
+      return `
+        <article class="area-card health-${a.health}" onclick="openAreaDrawer('${a.areaId}')">
+          <div class="area-card-top">
+            <div>
+              <div class="area-name">${a.areaName}</div>
+              <div class="area-meta">${a.areaId.toUpperCase()} • Klaster ${a.cluster} • ${a.capacityKw} kWp <span class="tz-pill-inline ${tzCls}">${localHm} ${tzLbl}</span></div>
+            </div>
+            <span class="badge-state ${a.health}">${stateText}</span>
+          </div>
+
+          <div class="area-metrics-grid">
+            <div class="metric-box">
+              <div class="metric-box-label">☀ DAYA SOLAR PV</div>
+              <div class="metric-box-val text-amber">${Number(m.pvKw || 0).toFixed(1)} kW</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-label">⚡ BEBAN WARGA</div>
+              <div class="metric-box-val text-cyan">${Number(m.loadKw || 0).toFixed(1)} kW</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-label">📈 ENERGI PV HARI INI</div>
+              <div class="metric-box-val">${Number(m.todayPvKwh || 0).toFixed(1)} kWh</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-label">🌤 RADIASI / SUHU</div>
+              <div class="metric-box-val">${Math.round(m.irradiance || 0)} W/m² • ${Number(m.ambientTemp || 0).toFixed(1)}°C</div>
+            </div>
+          </div>
+
+          <div class="area-soc-row">
+            <div class="area-soc-head">
+              <span>🔋 Baterai BESS (${m.batOnline || 0}/${m.batTotal || 4} Unit)</span>
+              <strong>${Number(m.avgSoc || 0).toFixed(1)}% (${m.batKw >= 0 ? "+" : ""}${Number(m.batKw || 0).toFixed(1)} kW)</strong>
+            </div>
+            <div class="kpi-bar-track">
+              <div class="kpi-bar-fill bess" style="width:${Math.min(100, Number(m.avgSoc || 0))}%;"></div>
+            </div>
+          </div>
+
+          <div class="area-card-foot">
+            <span>${contactorBadge} • Inv ${m.invOnline || 0}/${m.invTotal || 4}</span>
+            <span>${lastSeen}</span>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+// ---------------- AREA DETAIL DRAWER ----------------
+async function openAreaDrawer(areaId) {
+  appState.selectedAreaId = areaId;
+  document.getElementById("drawerBackdrop").classList.add("open");
+  document.getElementById("areaDrawer").classList.add("open");
+  await refreshOpenDrawer(areaId);
+}
+
+function closeAreaDrawer() {
+  appState.selectedAreaId = null;
+  document.getElementById("drawerBackdrop").classList.remove("open");
+  document.getElementById("areaDrawer").classList.remove("open");
+}
+
+async function refreshOpenDrawer(areaId) {
+  try {
+    const res = await fetch(`/api/area/${areaId}`);
+    if (!res.ok) return;
+    const d = await res.json();
+    const meta = d.meta || {};
+    const m = d.metrics || {};
+    const p = d.payload || {};
+
+    const tzLbl = meta.tzLabel || (meta.cluster === "W3" ? "WIT" : "WITA");
+    const tzIana = meta.timezone || (meta.cluster === "W3" ? "Asia/Jayapura" : "Asia/Makassar");
+    const localTimeStr = formatTzTime(new Date(), tzIana, true);
+    document.getElementById("drawerAreaId").textContent = (meta.areaId || "").toUpperCase();
+    document.getElementById("drawerCluster").textContent = `KLASTER ${meta.cluster || "-"} • ${tzLbl}`;
+    document.getElementById("drawerAreaName").textContent = meta.areaName || "-";
+    document.getElementById("drawerLocation").textContent = `${meta.location || "-"} • ${meta.capacityKw || 0} kWp • Waktu Lokal: ${localTimeStr} ${tzLbl}`;
+
+    const badge = document.getElementById("drawerOnlineBadge");
+    badge.textContent = d.online ? "ONLINE" : "OFFLINE";
+    badge.className = `badge-state ${d.online ? "online" : "offline"}`;
+
+    const inverters = p.inverters || [];
+    const batteries = p.batteries || [];
+    const pm = p.pm2230 || {};
+    const plc = p.plc || {};
+    const weather = p.weather || {};
+    const alerts = p.alerts || [];
+
+    const invRows =
+      inverters.length > 0
+        ? inverters
+            .map(
+              (inv) => `
+          <tr>
+            <td>${inv.name || "INV"}</td>
+            <td class="mono">${Number(inv.powerKw || 0).toFixed(1)} kW</td>
+            <td class="mono">${Number(inv.todayKwh || 0).toFixed(1)} kWh</td>
+            <td><span class="${inv.connected ? "text-green" : "text-red"}">${inv.connected ? "Online" : "Offline"}</span></td>
+          </tr>`
+            )
+            .join("")
+        : `<tr><td colspan="4" style="color:var(--text-muted);">Belum ada data inverter.</td></tr>`;
+
+    const batRows =
+      batteries.length > 0
+        ? batteries
+            .map(
+              (b) => `
+          <tr>
+            <td>${b.name || b.code || "BESS"}</td>
+            <td class="mono">${Number(b.soc || 0).toFixed(1)}%</td>
+            <td class="mono">${Number(b.volt || 0).toFixed(1)} V</td>
+            <td class="mono">${Number(b.temp || 0).toFixed(1)} °C</td>
+          </tr>`
+            )
+            .join("")
+        : `<tr><td colspan="4" style="color:var(--text-muted);">Belum ada data baterai.</td></tr>`;
+
+    const alertHtml =
+      alerts.length > 0
+        ? alerts
+            .map(
+              (al) =>
+                `<div style="padding:6px 8px;border-radius:6px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);font-size:0.75rem;margin-bottom:6px;">
+                  <strong>${al.code || "ALARM"}</strong> — ${al.title || al.message || "-"}
+                </div>`
+            )
+            .join("")
+        : `<div class="text-green" style="font-size:0.78rem;">✓ Tidak ada alarm aktif di lokasi ini.</div>`;
+
+    document.getElementById("drawerBody").innerHTML = `
+      <div class="drawer-section">
+        <h3>Ringkasan Telemetri Live</h3>
+        <div class="detail-kv-grid">
+          <div class="detail-kv"><span>Total Daya Solar PV</span><strong class="text-amber">${Number(m.pvKw || 0).toFixed(2)} kW</strong></div>
+          <div class="detail-kv"><span>Beban Warga (PM2230)</span><strong class="text-cyan">${Number(m.loadKw || 0).toFixed(2)} kW</strong></div>
+          <div class="detail-kv"><span>Energi PV Hari Ini</span><strong>${Number(m.todayPvKwh || 0).toFixed(1)} kWh</strong></div>
+          <div class="detail-kv"><span>Beban Hari Ini</span><strong>${Number(m.todayLoadKwh || 0).toFixed(1)} kWh</strong></div>
+          <div class="detail-kv"><span>Rata-rata SOC / SOH</span><strong class="text-green">${Number(m.avgSoc || 0).toFixed(1)}% / ${Number(m.avgSoh || 0).toFixed(0)}%</strong></div>
+          <div class="detail-kv"><span>Kontaktor Beban PLC Q0.0</span><strong>${plc.contactorClosed ? "ON (Closed)" : plc.status || "OFF"}</strong></div>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Stasiun Cuaca & Pyranometer</h3>
+        <div class="detail-kv-grid">
+          <div class="detail-kv"><span>Radiasi Matahari (GHI)</span><strong>${Math.round(weather.irradiance || 0)} W/m²</strong></div>
+          <div class="detail-kv"><span>Insolasi Harian (PSH)</span><strong>${Number(m.dailyInsolationKwhM2 || 0).toFixed(2)} kWh/m²</strong></div>
+          <div class="detail-kv"><span>Suhu Ambien Area</span><strong>${Number(weather.temp || 0).toFixed(1)} °C</strong></div>
+          <div class="detail-kv"><span>Kelembaban & Angin</span><strong>${Number(weather.humidity || 0).toFixed(0)} %RH • ${Number(weather.windSpeed || 0).toFixed(1)} m/s</strong></div>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Inverter Deye (${inverters.length} Unit)</h3>
+        <table class="mini-table">
+          <thead><tr><th>Unit</th><th>Daya</th><th>Hari Ini</th><th>Status</th></tr></thead>
+          <tbody>${invRows}</tbody>
+        </table>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Baterai BESS (${batteries.length} Unit)</h3>
+        <table class="mini-table">
+          <thead><tr><th>Unit</th><th>SOC</th><th>Tegangan</th><th>Suhu</th></tr></thead>
+          <tbody>${batRows}</tbody>
+        </table>
+      </div>
+
+      <div class="drawer-section">
+        <h3>LVMDP (Power Meter PM2230)</h3>
+        <div class="detail-kv-grid">
+          <div class="detail-kv"><span>Daya Aktif / Semu</span><strong>${Number(pm.activePowerKw || 0).toFixed(2)} kW / ${Number(pm.apparentPowerKva || 0).toFixed(2)} kVA</strong></div>
+          <div class="detail-kv"><span>Faktor Daya / Frekuensi</span><strong>PF ${Number(pm.pf || 0).toFixed(3)} • ${Number(pm.freqHz || 0).toFixed(2)} Hz</strong></div>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Alarm & Proteksi Aktif</h3>
+        ${alertHtml}
+      </div>
+
+      <div style="font-size:0.72rem;color:var(--text-dim);text-align:center;">
+        Topik MQTT: <code>${meta.topicTelemetry || "-"}</code> • Koordinat: ${meta.lat}, ${meta.lng}
+      </div>
+    `;
+  } catch (e) {
+    console.error("Drawer error:", e);
+  }
+}
+
+// ---------------- EXPORT ANALITIK (CSV / EXCEL) ----------------
+function toLocalYmd(d) {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function toLocalHm(d) {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function setExportPreset(preset) {
+  ["expPresetToday", "expPreset24h", "expPreset7d", "expPreset30d", "expPresetAll"].forEach((id) => {
+    document.getElementById(id)?.classList.remove("active");
+  });
+  const now = new Date();
+  const elFromD = document.getElementById("exportDateFrom");
+  const elFromT = document.getElementById("exportTimeFrom");
+  const elToD = document.getElementById("exportDateTo");
+  const elToT = document.getElementById("exportTimeTo");
+  if (!elFromD || !elToD) return;
+
+  if (preset === "today") {
+    document.getElementById("expPresetToday")?.classList.add("active");
+    elFromD.value = toLocalYmd(now);
+    elFromT.value = "00:00";
+    elToD.value = toLocalYmd(now);
+    elToT.value = "23:59";
+  } else if (preset === "24h") {
+    document.getElementById("expPreset24h")?.classList.add("active");
+    const past = new Date(now.getTime() - 24 * 3600 * 1000);
+    elFromD.value = toLocalYmd(past);
+    elFromT.value = toLocalHm(past);
+    elToD.value = toLocalYmd(now);
+    elToT.value = toLocalHm(now);
+  } else if (preset === "7d") {
+    document.getElementById("expPreset7d")?.classList.add("active");
+    const past = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
+    elFromD.value = toLocalYmd(past);
+    elFromT.value = "00:00";
+    elToD.value = toLocalYmd(now);
+    elToT.value = "23:59";
+  } else if (preset === "30d") {
+    document.getElementById("expPreset30d")?.classList.add("active");
+    const past = new Date(now.getTime() - 30 * 24 * 3600 * 1000);
+    elFromD.value = toLocalYmd(past);
+    elFromT.value = "00:00";
+    elToD.value = toLocalYmd(now);
+    elToT.value = "23:59";
+  } else {
+    document.getElementById("expPresetAll")?.classList.add("active");
+    elFromD.value = "";
+    elFromT.value = "00:00";
+    elToD.value = "";
+    elToT.value = "23:59";
+  }
+  onExportFilterChanged();
+}
+
+function onExportFilterChanged() {
+  appState.exportPage = 1;
+  refreshExportStats();
+  if (appState.activePage === "export") {
+    loadExportPreview(1);
+  }
+}
+
+function buildExportQuery(extra = {}) {
+  const scope = document.getElementById("exportScope")?.value || "ALL";
+  const mode = document.getElementById("exportMode")?.value || "raw";
+  const dateFrom = document.getElementById("exportDateFrom")?.value || "";
+  const timeFrom = document.getElementById("exportTimeFrom")?.value || "00:00";
+  const dateTo = document.getElementById("exportDateTo")?.value || "";
+  const timeTo = document.getElementById("exportTimeTo")?.value || "23:59";
+  const params = new URLSearchParams({ scope, mode, dateFrom, timeFrom, dateTo, timeTo, ...extra });
+  return params.toString();
+}
+
+async function refreshExportStats() {
+  const badge = document.getElementById("exportStatsBadge");
+  if (!badge) return;
+  try {
+    const res = await fetch(`/api/export/stats?${buildExportQuery()}`);
+    if (!res.ok) return;
+    const d = await res.json();
+    if (d.count > 0) {
+      badge.innerHTML = `<strong class="text-green">${d.count.toLocaleString("id-ID")} baris</strong> data siap diunduh`;
+    } else {
+      badge.innerHTML = `<strong class="text-amber">0 baris</strong> pada rentang ini`;
+    }
+  } catch (e) {
+    badge.textContent = "Gagal cek jumlah data";
+  }
+}
+
+async function loadExportPreview(page = 1) {
+  const thead = document.getElementById("exportPreviewTableHead");
+  const tbody = document.getElementById("exportPreviewTableBody");
+  const info = document.getElementById("exportPaginationInfo");
+  const btnPrev = document.getElementById("btnExportPrev");
+  const btnNext = document.getElementById("btnExportNext");
+  const pageSize = document.getElementById("exportPageSize")?.value || "25";
+  if (!thead || !tbody) return;
+
+  try {
+    const res = await fetch(`/api/export/preview?${buildExportQuery({ page: String(page), pageSize })}`);
+    if (!res.ok) return;
+    const d = await res.json();
+    appState.exportPage = d.page || 1;
+    appState.exportTotalPages = d.totalPages || 1;
+
+    const cols = d.columns || [];
+    thead.innerHTML = `<tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>`;
+
+    const rows = d.rows || [];
+    if (rows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${Math.max(1, cols.length)}" style="text-align:center;padding:28px;color:var(--text-muted);">Belum ada data log pada rentang tanggal & wilayah ini.</td></tr>`;
+    } else {
+      tbody.innerHTML = rows
+        .map((row) => {
+          const cells = row
+            .map((val, idx) => {
+              const cls = idx === 0 || typeof val === "number" ? "mono" : "";
+              return `<td class="${cls}">${val}</td>`;
+            })
+            .join("");
+          return `<tr>${cells}</tr>`;
+        })
+        .join("");
+    }
+
+    if (info) {
+      info.textContent = `Halaman ${appState.exportPage} dari ${appState.exportTotalPages} • Total ${(d.total || 0).toLocaleString("id-ID")} baris`;
+    }
+    if (btnPrev) btnPrev.disabled = appState.exportPage <= 1;
+    if (btnNext) btnNext.disabled = appState.exportPage >= appState.exportTotalPages;
+  } catch (e) {
+    tbody.innerHTML = `<tr><td style="text-align:center;padding:24px;color:var(--accent-red);">Gagal memuat pratinjau data.</td></tr>`;
+  }
+}
+
+function changeExportPage(delta) {
+  const next = appState.exportPage + delta;
+  if (next < 1 || next > appState.exportTotalPages) return;
+  loadExportPreview(next);
+}
+
+function downloadAnalyticsCsv() {
+  const url = `/api/export/csv?${buildExportQuery()}`;
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+// ---------------- INIT ----------------
+window.addEventListener("DOMContentLoaded", () => {
+  initCharts();
+  setExportPreset("today");
+  fetchFleet();
+  fetchFleetHistory();
+  setInterval(fetchFleet, 3000);
+  setInterval(fetchFleetHistory, 10000);
+});

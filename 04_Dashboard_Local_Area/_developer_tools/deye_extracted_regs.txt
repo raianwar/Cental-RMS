@@ -1,0 +1,19 @@
+59: AddrRegister meaningR/Wdata rangeunitnote
+2001: 高字节0x20 为三相低压储能固有
+1001: Bit12-15：数字表示发行版本，大版本区分；F表示研发内部测试版本
+01: 2:SG02029逆变器系列区分R[A,Z]26个字母顺序
+12: 1：ratio=9034默认输出电压 HYPERLINK  \l "_附录三：输出电
+62: 系统时间第 1 字节
+63: 系统时间第 3 字节
+64: 系统时间第 5 字节
+240: 0  240   120148TOU Time1R/W[0000 2359]2359 
+59: HMI range[0-287]
+01: Arc fault reset, the inverter received 02 that the
+01: #define Bat_DynessHV_HV 0x02
+03: #define Bat_SOLAX_HV 0x04
+05: #define Bat_BYD_HV 0x06
+07: #defi敮䈠瑡䝟敲湥慷役噈〠へസ搣晥湩⁥慂彴呗当噈〠へഹ搣晥湩⁥慂彴乆偓坏剅䡟⁖砰䄰⌍敤楦敮䈠瑡卟
+485: Bit9   锂电接口CAN Lithium electric interface CAN
+1234: Bit11  液晶中断状态 lcd interrupt status551开关机状态
+99:      1000   1
+99:      800    0.81119Setting reactive vaule Aphas

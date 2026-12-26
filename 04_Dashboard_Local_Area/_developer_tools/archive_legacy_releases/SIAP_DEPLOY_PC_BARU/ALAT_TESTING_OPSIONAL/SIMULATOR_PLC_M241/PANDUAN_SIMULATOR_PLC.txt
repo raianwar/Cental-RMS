@@ -1,0 +1,72 @@
+================================================================================
+   PANDUAN PENGGUNAAN SIMULATOR PLC SCHNEIDER MODICON M241 (LVMDP & KONTAKTOR)
+================================================================================
+Simulator ini dirancang khusus untuk menguji Dashboard Local Area SCADA PLTS 3T
+tanpa memerlukan PLC fisik. Simulator menyajikan data persis seperti PLC asli:
+- Modbus FC 0x01: Coil 4 (%QX0.4 Status Output Fisik Kontaktor Warga)
+- Modbus FC 0x03: Holding Register %MD0..%MD24 (Tegangan 3-Fasa, Arus, kW, kWh)
+- Modbus FC 0x06: Menerima perintah ON / OFF kontaktor dari tombol SCADA
+
+--------------------------------------------------------------------------------
+SKENARIO A: LAPTOP ANDA MENJADI PLC, TERHUBUNG KE SWITCH DIEWU TXI181
+--------------------------------------------------------------------------------
+Gunakan skenario ini jika Dashboard dijalankan di PC lain (PC Gardu/PC Uji):
+
+1. HUBUNGKAN KABEL LAN:
+   - Colok kabel LAN dari Laptop Anda ke Switch Industri DIEWU TXI181.
+   - Colok juga kabel LAN dari PC Dashboard ke port Switch yang lain.
+
+2. ATUR IP LAPTOP ANDA MENJADI IP PLC (10.10.10.4):
+   - Di Laptop, buka Control Panel -> Network and Sharing Center -> Change adapter options.
+   - Klik kanan adapter Ethernet (LAN) -> Properties -> Internet Protocol Version 4 (TCP/IPv4).
+   - Pilih "Use the following IP address":
+     * IP Address   : 10.10.10.4
+     * Subnet mask  : 255.255.255.0
+     * Gateway      : (Kosongkan)
+   - Klik OK.
+
+3. JALANKAN SIMULATOR DI LAPTOP ANDA:
+   - OPSI 1 (NODE-RED):
+     Dobel-klik: "1_JALANKAN_SIMULATOR_NODE_RED.bat"
+     Browser akan terbuka ke http://localhost:1880.
+     Buka tab: "SIMULATOR PLC SCHNEIDER M241 (LVMDP)", lalu klik "Deploy".
+     (Jika tab belum ada di laptop lain, klik Menu pojok kanan atas -> Import ->
+      pilih file "SIMULATOR_PLC_SCHNEIDER_M241_NODE_RED.json" -> Deploy).
+
+   - OPSI 2 (PYTHON STANDALONE - SUPER RINGAN & CEPAT):
+     Dobel-klik: "2_JALANKAN_SIMULATOR_PYTHON.bat"
+     Simulator langsung aktif di port 502 dengan tampilan konsol live.
+
+4. DI PC DASHBOARD:
+   - Jalankan "1_KLIK_MULAI_DASHBOARD.bat".
+   - Dashboard SCADA akan otomatis terhubung ke Laptop Anda (10.10.10.4:502).
+   - Status PLC Schneider & LVMDP akan langsung HIJAU (ONLINE)!
+
+--------------------------------------------------------------------------------
+SKENARIO B: TESTING DI 1 LAPTOP (DASHBOARD & SIMULATOR DALAM 1 LAPTOP)
+--------------------------------------------------------------------------------
+Jika Anda ingin menguji seluruh sistem hanya menggunakan 1 laptop saja:
+
+1. Jalankan Simulator PLC:
+   - Dobel-klik "1_JALANKAN_SIMULATOR_NODE_RED.bat" atau "2_JALANKAN_SIMULATOR_PYTHON.bat".
+2. Buka file "config.json" di folder dashboard, pada bagian "plcs", ubah IP dari 
+   "10.10.10.4" menjadi "127.0.0.1".
+3. Jalankan "1_KLIK_MULAI_DASHBOARD.bat".
+4. Dashboard di browser akan langsung membaca PLC dari localhost:502!
+
+--------------------------------------------------------------------------------
+FITUR SIMULASI YANG DAPAT DIUJI (DI NODE-RED / PYTHON KONSOL):
+--------------------------------------------------------------------------------
+1. KONTROL KONTAKTOR:
+   - Di Node-RED: Klik tombol inject "🟢 Tutup Kontaktor (ON)" atau "🔴 Buka Kontaktor (OFF)".
+   - Di Python: Tekan huruf 'c' lalu Enter.
+   - Di Web SCADA Dashboard: Klik tombol "ON/OFF Kontaktor Warga". Simulator akan merespons!
+
+2. SIMULASI VARIASI BEBAN (DAYA & ARUS):
+   - Klik tombol inject "⚡ Beban Ringan (10 kW)", "⚡ Beban Normal (24.35 kW)", atau "⚡ Beban Puncak (50 kW)".
+   - Nilai arus A dan daya kW pada gauge dashboard akan bergerak naik/turun seketika!
+
+3. AKUMULASI KWH REALISTIS:
+   - Nilai pemakaian kWh warga bertambah secara kontinu dan mulus setiap detik,
+     sehingga grafik neraca energi dan flow diagram dapat diuji secara akurat.
+================================================================================

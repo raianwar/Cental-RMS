@@ -1,0 +1,58 @@
+# Non-code project directories
+/01_Desain_CAD_Layout/
+/02_Administrasi_dan_BOQ/
+/03_Skema_dan_Topologi/
+
+# Secrets, keys, and credentials
+.env
+**/.env
+!.env.example
+!**/.env.example
+**/KEY_REMOTE/
+*.key
+*.pem
+*.ppk
+*id_ed25519*
+*authorized_keys*
+
+# Databases, logs, and runtime data
+**/logs/
+**/data/*.db*
+**/data/*.sqlite*
+
+# Build outputs, packaged binaries, and environments
+**/build/
+**/dist/
+**/dist_web/
+**/APP_PLTS/
+**/_internal/
+**/venv/
+**/__pycache__/
+**/node_modules/
+*.pyc
+*.pyo
+*.spec
+
+# Large binaries, archives, and office documents
+*.exe
+*.msi
+*.zip
+*.7z
+*.pptx
+*.docx
+*.pdf
+*.xlsx
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Backups and temporary files
+*.backup
+*_backup_*
+config_backup_*.json
+*.bak*
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

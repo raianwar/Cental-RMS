@@ -1,0 +1,662 @@
+﻿[
+  {
+    "id": "tab_m241_plc_simulator",
+    "type": "tab",
+    "label": "SIMULATOR PLC SCHNEIDER M241 (LVMDP)",
+    "disabled": false,
+    "info": "Simulator PLC Schneider Modicon M241 untuk SCADA PLTS Hybrid 3T.\nProtokol: Modbus TCP Port 502 (Unit ID: 1)\n- LVMDP (PM2230): Tegangan 3-Fasa, Arus 3-Fasa, Frekuensi 50Hz, Daya kW, Faktor Daya, kWh Warga.\n- Kontaktor Warga Q4: Coil 4 (%QX0.4), %MW10, %MW26, %MW28, %MW0."
+  },
+  {
+    "id": "comment_m241_guide",
+    "type": "comment",
+    "z": "tab_m241_plc_simulator",
+    "name": "PANDUAN REGISTER PLC SCHNEIDER M241",
+    "info": "=== MAPPING MODBUS TCP PLC SCHNEIDER M241 (Port 502, Unit ID 1) ===\n\n1. COILS (FC 0x01 / 0x05):\n   - Coil 4 (%QX0.4) : Output Fisik Kontaktor Warga Q4 (1 = ON/Closed, 0 = OFF/Open)\n\n2. HOLDING REGISTERS (FC 0x03 / 0x06 / 0x10):\n   - %MD2  (Reg 2-3)   : Pemakaian Energi Warga Hari Ini (Float32 Little-Endian Word Swap / CD AB)\n   - %MW10 (Reg 10)    : Command Word Kontaktor (1 = Tutup/ON, 0 = Buka/OFF)\n   - %MW11 (Reg 11)    : Quota Consumed (kWh)\n   - %MW12 (Reg 12)    : Quota Limit (kWh, default 850)\n   - %MD8  (Reg 16-17) : Tegangan L1-N (Float32, misal 230.2 V)\n   - %MD10 (Reg 20-21) : Tegangan L2-N (Float32, misal 229.8 V)\n   - %MD12 (Reg 24-25) : Tegangan L3-N (Float32, misal 230.5 V)\n   - %MW26 (Reg 26)    : Status Kontaktor Memory M241 (1 = ON, 0 = OFF)\n   - %MD14 (Reg 28-29) : Arus Fasa L1 (Float32, misal 35.4 A)\n   - %MD16 (Reg 32-33) : Arus Fasa L2 (Float32, misal 34.8 A)\n   - %MD18 (Reg 36-37) : Arus Fasa L3 (Float32, misal 35.2 A)\n   - %MD20 (Reg 40-41) : Frekuensi Grid (Float32, 50.0 Hz)\n   - %MD22 (Reg 44-45) : Total Daya Aktif LVMDP (Float32, misal 24.35 kW)\n   - %MD24 (Reg 48-49) : Faktor Daya / Power Factor (Float32, 0.98)\n",
+    "x": 250,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "client_m241_sim_502",
+    "type": "modbus-client",
+    "name": "Loopback M241 Simulator (127.0.0.1:502)",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "127.0.0.1",
+    "tcpPort": 502,
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": 9600,
+    "serialDatabits": 8,
+    "serialStopbits": 1,
+    "serialParity": "none",
+    "serialConnectionDelay": 100,
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": 1,
+    "commandDelay": 1,
+    "clientTimeout": 1000,
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": 2000,
+    "parallelUnitIdsAllowed": true,
+    "showErrors": false,
+    "showWarnings": true,
+    "showLogs": true
+  },
+  {
+    "id": "node_m241_server",
+    "type": "modbus-server",
+    "z": "tab_m241_plc_simulator",
+    "name": "PLC Schneider M241 Server (Port 502)",
+    "logEnabled": false,
+    "hostname": "0.0.0.0",
+    "serverPort": "502",
+    "responseDelay": 10,
+    "delayUnit": "ms",
+    "coilsBufferSize": 1000,
+    "holdingBufferSize": 1000,
+    "inputBufferSize": 1000,
+    "discreteBufferSize": 1000,
+    "showErrors": true,
+    "showStatusActivities": true,
+    "x": 240,
+    "y": 100,
+    "wires": [
+      [
+        "func_m241_listen_writes"
+      ],
+      [],
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "inject_m241_cycle",
+    "type": "inject",
+    "z": "tab_m241_plc_simulator",
+    "name": "Pemicu Siklus 1 Detik",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "1",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 1.0,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 220,
+    "wires": [
+      [
+        "func_calc_m241_data"
+      ]
+    ]
+  },
+  {
+    "id": "func_calc_m241_data",
+    "type": "function",
+    "z": "tab_m241_plc_simulator",
+    "name": "Hitung Nilai LVMDP & Encode M241 %MD (CD AB)",
+    "func": "// Helper: Konversi Float32 ke Schneider M241 CD AB (Little-Endian Word Swap)\nfunction floatToM241(val) {\n    let buf = Buffer.allocUnsafe(4);\n    buf.writeFloatBE(Number(val), 0);\n    let wA = buf.readUInt16BE(0); // High word\n    let wB = buf.readUInt16BE(2); // Low word\n    return [wB, wA]; // CD AB\n}\n\n// 1. Status Kontaktor\nlet contactorClosed = flow.get('contactor_closed');\nif (contactorClosed === undefined) {\n    contactorClosed = true; // Default awal ON / Closed\n    flow.set('contactor_closed', true);\n}\n\n// 2. Base Load & Daya Aktif\nlet baseLoad = flow.get('base_load_kw') || 24.35;\nlet todayKwh = flow.get('today_kwh') || 245.50;\nlet quotaLimit = flow.get('quota_limit') || 850.0;\n\nlet v1 = 230.2 + (Math.sin(Date.now() / 4000) * 0.7);\nlet v2 = 229.8 + (Math.cos(Date.now() / 5000) * 0.6);\nlet v3 = 230.5 + (Math.sin(Date.now() / 6000) * 0.8);\nlet freq = 50.0 + (Math.sin(Date.now() / 8000) * 0.04);\n\nlet pActive = 0.0;\nlet i1 = 0.0, i2 = 0.0, i3 = 0.0;\nlet pf = 0.0;\n\nif (contactorClosed) {\n    pActive = Math.max(0.1, baseLoad + (Math.sin(Date.now() / 3500) * 0.4));\n    pf = 0.98;\n    i1 = (pActive * 1000.0) / (3.0 * v1 * pf) * 1.01;\n    i2 = (pActive * 1000.0) / (3.0 * v2 * pf) * 0.99;\n    i3 = (pActive * 1000.0) / (3.0 * v3 * pf) * 1.00;\n    todayKwh += (pActive / 3600.0); // Naik mulus per detik\n} else {\n    pActive = 0.0;\n    pf = 0.0;\n    i1 = 0.0; i2 = 0.0; i3 = 0.0;\n}\nflow.set('today_kwh', todayKwh);\n\n// 3. Susun 52 Register Modbus (0..51)\nlet regs = new Array(52).fill(0);\n\n// %MD0 (Reg 0-1): Cumulative KWH\nlet wKwhTot = floatToM241(15420.0 + todayKwh);\nregs[0] = wKwhTot[0]; regs[1] = wKwhTot[1];\n\n// %MD2 (Reg 2-3): Today KWH\nlet wToday = floatToM241(todayKwh);\nregs[2] = wToday[0]; regs[3] = wToday[1];\n\n// Command & Quota\nregs[10] = contactorClosed ? 1 : 0; // %MW10\nregs[11] = Math.floor(todayKwh);    // %MW11\nregs[12] = Math.floor(quotaLimit);  // %MW12\n\n// Tegangan 3-Fasa %MD8, %MD10, %MD12 (Reg 16, 20, 24)\nlet wV1 = floatToM241(v1); regs[16] = wV1[0]; regs[17] = wV1[1];\nlet wV2 = floatToM241(v2); regs[20] = wV2[0]; regs[21] = wV2[1];\nlet wV3 = floatToM241(v3); regs[24] = wV3[0]; regs[25] = wV3[1];\n\n// Kontaktor Memory Status %MW26\nregs[26] = contactorClosed ? 1 : 0;\n\n// Arus 3-Fasa %MD14, %MD16, %MD18 (Reg 28, 32, 36)\nlet wI1 = floatToM241(i1); regs[28] = wI1[0]; regs[29] = wI1[1];\nlet wI2 = floatToM241(i2); regs[32] = wI2[0]; regs[33] = wI2[1];\nlet wI3 = floatToM241(i3); regs[36] = wI3[0]; regs[37] = wI3[1];\n\n// Frekuensi %MD20 (Reg 40)\nlet wF = floatToM241(freq); regs[40] = wF[0]; regs[41] = wF[1];\n\n// Daya Aktif kW %MD22 (Reg 44)\nlet wP = floatToM241(pActive); regs[44] = wP[0]; regs[45] = wP[1];\n\n// Faktor Daya %MD24 (Reg 48)\nlet wPF = floatToM241(pf); regs[48] = wPF[0]; regs[49] = wPF[1];\n\nnode.status({\n    fill: contactorClosed ? 'green' : 'red',\n    shape: 'dot',\n    text: (contactorClosed ? 'ON | ' : 'TRIP/OFF | ') + pActive.toFixed(1) + ' kW | ' + todayKwh.toFixed(2) + ' kWh'\n});\n\n// Output 1: Array 52 Holding Registers\nlet msgRegs = { payload: regs };\n\n// Output 2: Status Coil 4 (Boolean)\nlet msgCoil = { payload: contactorClosed };\n\nreturn [msgRegs, msgCoil];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 490,
+    "y": 220,
+    "wires": [
+      [
+        "write_m241_holding"
+      ],
+      [
+        "write_m241_coil_4"
+      ]
+    ]
+  },
+  {
+    "id": "write_m241_holding",
+    "type": "modbus-write",
+    "z": "tab_m241_plc_simulator",
+    "name": "Tulis Register %MW0..51 (LVMDP)",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "unitid": "1",
+    "dataType": "HoldingRegister",
+    "adr": "0",
+    "quantity": "52",
+    "server": "client_m241_sim_502",
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "x": 860,
+    "y": 180,
+    "wires": [
+      [],
+      []
+    ]
+  },
+  {
+    "id": "write_m241_coil_4",
+    "type": "modbus-write",
+    "z": "tab_m241_plc_simulator",
+    "name": "Tulis Coil 4 (Kontaktor %QX0.4)",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "unitid": "1",
+    "dataType": "Coil",
+    "adr": "4",
+    "quantity": "1",
+    "server": "client_m241_sim_502",
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "x": 860,
+    "y": 260,
+    "wires": [
+      [],
+      []
+    ]
+  },
+  {
+    "id": "func_m241_listen_writes",
+    "type": "function",
+    "z": "tab_m241_plc_simulator",
+    "name": "Deteksi Perintah Write dari SCADA HMI",
+    "func": "// Ketika Dashboard Web mengontrol kontaktor via FC 0x06 (Reg 26 / 10 / 28)\nif (msg && msg.payload) {\n    let p = msg.payload;\n    let changed = false;\n    let targetState = null;\n    \n    if (typeof p === 'object' && p.register !== undefined) {\n        if (p.register === 26 || p.register === 10 || p.register === 0 || p.register === 28) {\n            targetState = (p.value === 1);\n            changed = true;\n        }\n    } else if (Array.isArray(p) && p.length > 26) {\n        targetState = (p[26] === 1 || p[10] === 1);\n        changed = true;\n    }\n    \n    if (changed && targetState !== null) {\n        flow.set('contactor_closed', targetState);\n        node.warn('[SIMULATOR M241] Menerima Perintah Kontaktor dari SCADA HMI: ' + (targetState ? 'CLOSED / ON' : 'OPEN / OFF'));\n        return { payload: targetState };\n    }\n}\nreturn null;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 540,
+    "y": 100,
+    "wires": [
+      [
+        "write_m241_coil_4"
+      ]
+    ]
+  },
+  {
+    "id": "btn_kontaktor_on",
+    "type": "inject",
+    "z": "tab_m241_plc_simulator",
+    "name": "ðŸŸ¢ Tutup Kontaktor (ON)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "set_contactor",
+    "payload": "true",
+    "payloadType": "bool",
+    "x": 190,
+    "y": 340,
+    "wires": [
+      [
+        "func_apply_user_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "btn_kontaktor_off",
+    "type": "inject",
+    "z": "tab_m241_plc_simulator",
+    "name": "ðŸ”´ Buka Kontaktor (OFF / Trip)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "set_contactor",
+    "payload": "false",
+    "payloadType": "bool",
+    "x": 200,
+    "y": 380,
+    "wires": [
+      [
+        "func_apply_user_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "btn_load_10kw",
+    "type": "inject",
+    "z": "tab_m241_plc_simulator",
+    "name": "âš¡ Beban Ringan (10 kW)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "set_load",
+    "payload": "10.0",
+    "payloadType": "num",
+    "x": 190,
+    "y": 440,
+    "wires": [
+      [
+        "func_apply_user_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "btn_load_25kw",
+    "type": "inject",
+    "z": "tab_m241_plc_simulator",
+    "name": "âš¡ Beban Normal (24.35 kW)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "set_load",
+    "payload": "24.35",
+    "payloadType": "num",
+    "x": 200,
+    "y": 480,
+    "wires": [
+      [
+        "func_apply_user_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "btn_load_50kw",
+    "type": "inject",
+    "z": "tab_m241_plc_simulator",
+    "name": "âš¡ Beban Tinggi (50 kW)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "set_load",
+    "payload": "50.0",
+    "payloadType": "num",
+    "x": 190,
+    "y": 520,
+    "wires": [
+      [
+        "func_apply_user_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "btn_reset_kwh",
+    "type": "inject",
+    "z": "tab_m241_plc_simulator",
+    "name": "â±ï¸ Reset kWh Hari Ini (ke 100 kWh)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "set_kwh",
+    "payload": "100.0",
+    "payloadType": "num",
+    "x": 220,
+    "y": 580,
+    "wires": [
+      [
+        "func_apply_user_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "func_apply_user_cmd",
+    "type": "function",
+    "z": "tab_m241_plc_simulator",
+    "name": "Terapkan Perintah Tombol Uji",
+    "func": "if (msg.topic === 'set_contactor') {\n    flow.set('contactor_closed', Boolean(msg.payload));\n    node.warn('Status Kontaktor diubah manual ke: ' + (msg.payload ? 'CLOSED (1)' : 'OPEN (0)'));\n} else if (msg.topic === 'set_load') {\n    flow.set('base_load_kw', Number(msg.payload));\n    node.warn('Beban dasar diubah manual ke: ' + msg.payload + ' kW');\n} else if (msg.topic === 'set_kwh') {\n    flow.set('today_kwh', Number(msg.payload));\n    node.warn('Akumulasi kWh hari ini direset ke: ' + msg.payload + ' kWh');\n}\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 540,
+    "y": 440,
+    "wires": [
+      [
+        "debug_m241_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "debug_m241_cmd",
+    "type": "debug",
+    "z": "tab_m241_plc_simulator",
+    "name": "Log Perintah Uji",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 800,
+    "y": 440,
+    "wires": []
+  },
+  {
+    "id": "tab_converter_tester",
+    "type": "tab",
+    "label": "PENGUJIAN CONVERTER RS485 TO MODBUS TCP",
+    "disabled": false,
+    "info": "ALAT UJI & DIAGNOSTIK CONVERTER RS485 TO MODBUS TCP (10.10.10.6:502)\n\nFungsi:\n1. Menguji apakah Converter terhubung ke Switch DIEWU TXI181 dan port 502 terbuka.\n2. Mengirim query Modbus TCP ke Inverter Deye (Unit ID 1 & 2) dan Sensor Pyranometer (Unit ID 3).\n3. Menganalisis apakah konfigurasi baudrate RS-485 (9600 bps, 8-N-1) sudah tembus ke kabel fisik."
+  },
+  {
+    "id": "comment_converter_guide",
+    "type": "comment",
+    "z": "tab_converter_tester",
+    "name": "ðŸ“– PANDUAN PENGUJIAN CONVERTER RS485 TO MODBUS TCP",
+    "info": "====================================================================\nPANDUAN DIAGNOSTIK HASIL PENGUJIAN CONVERTER:\n====================================================================\n\n1. KLIK TOMBOL INJECT DI SEBELAH KIRI:\n   - 'âš¡ Uji Inverter 1 (Unit ID 1)': Memeriksa Inverter Deye Unit 1.\n   - 'âš¡ Uji Inverter 2 (Unit ID 2)': Memeriksa Inverter Deye Unit 2.\n   - 'â˜€ï¸ Uji Pyranometer (Unit ID 3)': Memeriksa Sensor Radiasi Cuaca.\n   - 'ðŸ”„ Polling Otomatis 3s': Memantau komunikasi secara real-time terus-menerus.\n\n2. LIHAT TAB 'DEBUG' (Pojok Kanan Atas):\n   - âœ… HIJAU / SUKSES: Data terbaca normal. Konfigurasi RS-485 dan IP converter 100% BENAR.\n   - âš ï¸ KUNING / ERROR 0x0B: Converter aktif, namun slave di kabel RS485 belum membalas.\n     Periksa kabel A(+) dan B(-), pastikan baudrate converter adalah 9600 bps.\n   - âŒ MERAH / TIMEOUT: IP 10.10.10.6 tidak dapat dihubungi.\n     Pastikan kabel LAN tercolok ke Switch DIEWU TXI181 dan IP PC = 10.10.10.2.\n====================================================================",
+    "x": 310,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "inject_test_inv1",
+    "type": "inject",
+    "z": "tab_converter_tester",
+    "name": "âš¡ Uji Inverter 1 (Unit ID 1, Reg 0x0200)",
+    "props": [
+      {
+        "p": "unitId",
+        "v": "1",
+        "vt": "num"
+      },
+      {
+        "p": "regAddr",
+        "v": "512",
+        "vt": "num"
+      },
+      {
+        "p": "regCount",
+        "v": "2",
+        "vt": "num"
+      },
+      {
+        "p": "deviceLabel",
+        "v": "Inverter Deye Unit 1",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "test_inv1",
+    "x": 210,
+    "y": 120,
+    "wires": [
+      [
+        "func_build_query"
+      ]
+    ]
+  },
+  {
+    "id": "inject_test_inv2",
+    "type": "inject",
+    "z": "tab_converter_tester",
+    "name": "âš¡ Uji Inverter 2 (Unit ID 2, Reg 0x0200)",
+    "props": [
+      {
+        "p": "unitId",
+        "v": "2",
+        "vt": "num"
+      },
+      {
+        "p": "regAddr",
+        "v": "512",
+        "vt": "num"
+      },
+      {
+        "p": "regCount",
+        "v": "2",
+        "vt": "num"
+      },
+      {
+        "p": "deviceLabel",
+        "v": "Inverter Deye Unit 2",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "test_inv2",
+    "x": 210,
+    "y": 180,
+    "wires": [
+      [
+        "func_build_query"
+      ]
+    ]
+  },
+  {
+    "id": "inject_test_pyrano",
+    "type": "inject",
+    "z": "tab_converter_tester",
+    "name": "â˜€ï¸ Uji Pyranometer (Unit ID 3, Reg 0x0000)",
+    "props": [
+      {
+        "p": "unitId",
+        "v": "3",
+        "vt": "num"
+      },
+      {
+        "p": "regAddr",
+        "v": "0",
+        "vt": "num"
+      },
+      {
+        "p": "regCount",
+        "v": "1",
+        "vt": "num"
+      },
+      {
+        "p": "deviceLabel",
+        "v": "Sensor Pyranometer / Radiasi",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "test_pyrano",
+    "x": 220,
+    "y": 240,
+    "wires": [
+      [
+        "func_build_query"
+      ]
+    ]
+  },
+  {
+    "id": "inject_auto_poll",
+    "type": "inject",
+    "z": "tab_converter_tester",
+    "name": "ðŸ”„ Polling Otomatis Tiap 3 Detik (Inverter 1)",
+    "props": [
+      {
+        "p": "unitId",
+        "v": "1",
+        "vt": "num"
+      },
+      {
+        "p": "regAddr",
+        "v": "512",
+        "vt": "num"
+      },
+      {
+        "p": "regCount",
+        "v": "2",
+        "vt": "num"
+      },
+      {
+        "p": "deviceLabel",
+        "v": "Inverter Deye Unit 1 (Continuous)",
+        "vt": "str"
+      }
+    ],
+    "repeat": "3",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "auto_poll",
+    "x": 230,
+    "y": 300,
+    "wires": [
+      [
+        "func_build_query"
+      ]
+    ]
+  },
+  {
+    "id": "func_build_query",
+    "type": "function",
+    "z": "tab_converter_tester",
+    "name": "1. Buat Frame Modbus TCP",
+    "func": "const unitId = msg.unitId || 1;\nconst regAddr = msg.regAddr || 0;\nconst regCount = msg.regCount || 1;\n\n// MBAP Header (7 bytes):\n// TransID: 0x55AA (2B)\n// ProtoID: 0x0000 (2B)\n// Length : 0x0006 (2B)\n// Unit ID: 1B\n// PDU (5 bytes):\n// FC: 0x03 (1B)\n// RegAddr: 2B\n// RegCount: 2B\nconst buf = Buffer.alloc(12);\nbuf.writeUInt16BE(0x5500 + unitId, 0); // Trans ID\nbuf.writeUInt16BE(0x0000, 2);          // Modbus Protocol\nbuf.writeUInt16BE(0x0006, 4);          // Length\nbuf.writeUInt8(unitId, 6);             // Unit ID\nbuf.writeUInt8(0x03, 7);               // Function Code 0x03\nbuf.writeUInt16BE(regAddr, 8);         // Register Start\nbuf.writeUInt16BE(regCount, 10);       // Register Count\n\nmsg.payload = buf;\nmsg.startTime = Date.now();\n\n// Konfigurasi target TCP Converter\nmsg.host = msg.targetHost || \"10.10.10.6\";\nmsg.port = msg.targetPort || 502;\n\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 550,
+    "y": 200,
+    "wires": [
+      [
+        "tcp_request_node"
+      ]
+    ]
+  },
+  {
+    "id": "tcp_request_node",
+    "type": "tcp request",
+    "z": "tab_converter_tester",
+    "name": "2. Kirim ke Converter (10.10.10.6:502)",
+    "server": "10.10.10.6",
+    "port": "502",
+    "out": "time",
+    "splitc": "1500",
+    "ret": "buffer",
+    "x": 840,
+    "y": 200,
+    "wires": [
+      [
+        "func_parse_response"
+      ]
+    ]
+  },
+  {
+    "id": "func_parse_response",
+    "type": "function",
+    "z": "tab_converter_tester",
+    "name": "3. Analisis Hasil & Diagnostik RS-485",
+    "func": "const resp = msg.payload;\nconst latency = Date.now() - (msg.startTime || Date.now());\nconst targetDevice = msg.deviceLabel || 'Perangkat RS485';\n\nlet diag = {\n    target: `${msg.host || '10.10.10.6'}:502`,\n    device: targetDevice,\n    latencyMs: latency,\n    status: 'UNKNOWN',\n    icon: 'â“',\n    summary: '',\n    penjelasan: '',\n    hexSent: '',\n    hexReceived: ''\n};\n\nif (Buffer.isBuffer(resp)) {\n    diag.hexReceived = resp.toString('hex').match(/.{1,2}/g).join(' ').toUpperCase();\n}\n\nif (!Buffer.isBuffer(resp) || resp.length < 8) {\n    diag.status = 'ERROR_TIMEOUT';\n    diag.icon = 'âŒ';\n    diag.summary = 'TIMEOUT - Tidak ada balasan dari Converter';\n    diag.penjelasan = 'Converter di 10.10.10.6:502 tidak membalas. Periksa kabel LAN, pastikan IP PC adalah 10.10.10.2, dan Switch DIEWU TXI181 menyala.';\n    node.status({ fill: 'red', shape: 'dot', text: `Timeout (${latency}ms)` });\n} else {\n    const fc = resp[7];\n    if (fc === 0x03) {\n        // SUKSES\n        const byteCount = resp[8];\n        let valStr = '';\n        if (byteCount >= 2 && resp.length >= 11) {\n            const val1 = resp.readUInt16BE(9);\n            valStr = ` (Nilai Reg: ${val1} / 0x${val1.toString(16).toUpperCase()})`;\n        }\n        diag.status = 'OK';\n        diag.icon = 'âœ…';\n        diag.summary = `SUKSES! Data RS-485 Terbaca Sempurna${valStr}`;\n        diag.penjelasan = `Converter dan jalur RS-485 bekerja 100% normal. Data berhasil diambil dari ${targetDevice} via Switch DIEWU TXI181.`;\n        node.status({ fill: 'green', shape: 'dot', text: `ONLINE: ${targetDevice} (${latency}ms)` });\n    } else if (fc === 0x83) {\n        // MODBUS EXCEPTION\n        const excCode = resp.length > 8 ? resp[8] : 0;\n        if (excCode === 0x0B) {\n            diag.status = 'CONVERTER_OK_SLAVE_OFFLINE';\n            diag.icon = 'âš ï¸';\n            diag.summary = 'CONVERTER AKTIF, TETAPI DEVICE RS-485 BELUM MEMBALAS';\n            diag.penjelasan = 'KONEKSI TCP SUDAH BENAR! Converter menerima frame dan meneruskannya ke RS485, namun slave belum membalas (Error 0x0B). Cek: Kabel A(+) dan B(-), pastikan Baudrate Converter 9600 bps, dan Inverter sudah diberi daya.';\n            node.status({ fill: 'yellow', shape: 'ring', text: 'Converter OK, RS485 Tidak Respon (0x0B)' });\n        } else if (excCode === 0x0A) {\n            diag.status = 'GATEWAY_PATH_UNAVAILABLE';\n            diag.icon = 'âš ï¸';\n            diag.summary = 'GATEWAY PATH UNAVAILABLE (Error 0x0A)';\n            diag.penjelasan = 'Mode operasi converter belum diatur ke Modbus TCP to RTU Gateway.';\n            node.status({ fill: 'yellow', shape: 'ring', text: 'Gateway Path Error (0x0A)' });\n        } else {\n            diag.status = 'EXCEPTION';\n            diag.icon = 'âš ï¸';\n            diag.summary = `Modbus Exception Code: 0x0${excCode.toString(16)}`;\n            diag.penjelasan = `Converter mengembalikan error Modbus kode 0x${excCode.toString(16)}.`;\n            node.status({ fill: 'yellow', shape: 'ring', text: `Exception 0x${excCode.toString(16)}` });\n        }\n    } else {\n        diag.status = 'UNEXPECTED_RESPONSE';\n        diag.icon = 'âš ï¸';\n        diag.summary = `Function Code Tidak Dikenal: 0x${fc.toString(16)}`;\n        node.status({ fill: 'yellow', shape: 'dot', text: `Resp FC 0x${fc.toString(16)}` });\n    }\n}\n\nmsg.payload = diag;\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1160,
+    "y": 200,
+    "wires": [
+      [
+        "debug_diagnostic_output"
+      ]
+    ]
+  },
+  {
+    "id": "debug_diagnostic_output",
+    "type": "debug",
+    "z": "tab_converter_tester",
+    "name": "ðŸ“Š Hasil Diagnostik",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "statusVal": "payload.summary",
+    "statusType": "msg",
+    "x": 1420,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "catch_tcp_errors",
+    "type": "catch",
+    "z": "tab_converter_tester",
+    "name": "Tangkap Error TCP / Jaringan",
+    "scope": [
+      "tcp_request_node"
+    ],
+    "uncaught": false,
+    "x": 860,
+    "y": 280,
+    "wires": [
+      [
+        "func_handle_tcp_error"
+      ]
+    ]
+  },
+  {
+    "id": "func_handle_tcp_error",
+    "type": "function",
+    "z": "tab_converter_tester",
+    "name": "Format Error Jaringan",
+    "func": "const err = msg.error || {};\nmsg.payload = {\n    status: 'TCP_CONNECTION_FAILED',\n    icon: 'âŒ',\n    summary: 'GAGAL KONEKSI KE CONVERTER (Socket Error)',\n    penjelasan: `Tidak dapat membuka koneksi TCP ke 10.10.10.6:502 (${err.message || 'Connection Refused/Timeout'}). Pastikan kabel LAN tercolok ke Switch DIEWU TXI181 dan IP PC = 10.10.10.2.`,\n    errorDetail: err\n};\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1130,
+    "y": 280,
+    "wires": [
+      [
+        "debug_diagnostic_output"
+      ]
+    ]
+  }
+]

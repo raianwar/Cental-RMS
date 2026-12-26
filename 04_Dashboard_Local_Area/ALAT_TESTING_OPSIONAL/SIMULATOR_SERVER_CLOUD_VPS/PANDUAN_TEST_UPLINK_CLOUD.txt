@@ -1,0 +1,74 @@
+================================================================================
+          PANDUAN UJI PENGIRIMAN DATA TELEMETRI DARI AIO PC KE SERVER
+================================================================================
+
+Terdapat DUA CARA mudah untuk menguji pengiriman data telemetri dari AIO PC
+ke Server Cloud VPS (RMS):
+
+--------------------------------------------------------------------------------
+CARA 1: UJI OFFLINE 100% (MENGGUNAKAN SIMULATOR CLOUD VPS LOKAL)
+* Sangat direkomendasikan jika di lokasi uji coba / gardu BELUM ADA INTERNET.
+--------------------------------------------------------------------------------
+Langkah-langkah:
+1. DI LAPTOP PENGUJI (atau di PC yang sama):
+   - Buka folder: "SIMULATOR_SERVER_CLOUD_VPS"
+   - Dobel-klik file: "1_JALANKAN_SIMULATOR_CLOUD_VPS.bat"
+   - Jendela hitam akan terbuka: "SIMULATOR SERVER CLOUD VPS JAKARTA - SIAP MENERIMA"
+   - Catat IP Laptop Anda (misal 10.10.10.2 atau 10.10.10.200 atau 127.0.0.1 jika 1 PC).
+
+2. DI AIO PC DASHBOARD:
+   - Buka web browser ke: http://localhost:8080
+   - Klik tab menu: "Pengaturan" (ikon gerigi).
+   - Scroll ke bagian: "2. Sinkronisasi Cloud VPS & MQTT"
+   - Ubah pengaturannya:
+     * Status Sinkronisasi: AKTIFKAN
+     * Broker Host        : [Masukkan IP Laptop Penguji, misal: 10.10.10.2 / 127.0.0.1]
+     * Port               : 1883
+     * Enkripsi MQTTS     : NONAKTIFKAN (Plain TCP port 1883)
+     * Username / Password: (Boleh dibiarkan kosong)
+     * Interval Kirim     : 3 Detik
+   - Klik tombol: "Simpan Pengaturan".
+
+3. LIHAT HASIL PENGUJIAN:
+   - Di Dashboard AIO PC:
+     Badge di kanan atas akan berubah warna menjadi HIJAU:
+     "Cloud VPS: Connected (Online)"
+   - Di Layar Laptop Simulator:
+     Aliran data telemetri akan langsung masuk setiap 3 detik, menampilkan:
+     * Daya Solar PV (kW) & Produksi Hari Ini (kWh)
+     * Status Inverter & Radiasi Sensor (W/m2)
+     * Baterai BESS (Tegangan, Arus, SOC %)
+     * LVMDP Gardu Distribusi (Daya kW & Beban Kumulatif kWh selama perangkat hidup)
+     * Status Kontaktor Utama Beban Q0.0 (CLOSED / OPEN)
+
+4. UJI REMOTE CONTROL (DARI CLOUD KE AIO PC):
+   - Di jendela simulator laptop, tekan huruf 'c' lalu tekan Enter.
+   - Perintah remote akan terkirim kembali ke AIO PC, dan tombol kontaktor beban warga
+     di AIO PC akan langsung merespons secara otomatis!
+
+--------------------------------------------------------------------------------
+CARA 2: UJI ONLINE DENGAN INTERNET (MENGGUNAKAN BROKER PUBLIK GRATIS)
+* Gunakan jika AIO PC Anda terhubung ke internet (WiFi HP / Tethering / LAN).
+--------------------------------------------------------------------------------
+Broker publik HiveMQ menyediakan layanan broker gratis dan web viewer gratis:
+
+1. BUKA WEB VIEWER DI LAPTOP / HP ANDA:
+   - Buka browser ke: http://www.hivemq.com/demos/websocket-client/
+   - Klik tombol "Connect" (default port 8000).
+   - Klik "Add New Topic Subscription".
+   - Masukkan Topic: ssc/testing/telemetry (atau ssc/#).
+   - Klik "Subscribe".
+
+2. DI AIO PC DASHBOARD:
+   - Masuk ke tab "Pengaturan" -> "2. Sinkronisasi Cloud VPS & MQTT".
+   - Isi:
+     * Broker Host : broker.hivemq.com
+     * Port        : 1883
+     * Mode TLS    : Nonaktifkan (Off)
+     * Topik Kirim : ssc/testing/telemetry
+   - Klik "Simpan Pengaturan".
+
+3. HASIL:
+   - Dalam hitungan detik, seluruh paket JSON telemetri dari AIO PC di pedalaman
+     akan muncul secara live di layar browser Laptop/HP Anda secara real-time!
+================================================================================

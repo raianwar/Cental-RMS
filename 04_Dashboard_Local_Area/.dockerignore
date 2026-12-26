@@ -1,0 +1,40 @@
+# ==============================================================================
+# .dockerignore — File yang TIDAK dikopi ke dalam Docker image
+# Hemat ukuran image, percepat build
+# ==============================================================================
+
+# Git
+.git
+.gitignore
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Environment & secrets (jangan masuk image!)
+.env
+*.env
+
+# File development / testing
+check_inv1_raw.py
+dump_test.py
+
+# Logs (logs di-mount dari host via volume, bukan dikopi ke image)
+logs/
+
+# Dokumentasi & arsip
+*.md
+*.xlsx
+*.txt
+*.pdf
+
+# Docker files sendiri
+docker-compose*.yml
+Dockerfile*
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,287 @@
+﻿[
+  {
+    "id": "tab_converter_tester",
+    "type": "tab",
+    "label": "PENGUJIAN CONVERTER RS485 TO MODBUS TCP",
+    "disabled": false,
+    "info": "ALAT UJI & DIAGNOSTIK CONVERTER RS485 TO MODBUS TCP (10.10.10.6:502)\n\nFungsi:\n1. Menguji apakah Converter terhubung ke Switch DIEWU TXI181 dan port 502 terbuka.\n2. Mengirim query Modbus TCP ke Inverter Deye (Unit ID 1 & 2) dan Sensor Pyranometer (Unit ID 3).\n3. Menganalisis apakah konfigurasi baudrate RS-485 (9600 bps, 8-N-1) sudah tembus ke kabel fisik."
+  },
+  {
+    "id": "comment_converter_guide",
+    "type": "comment",
+    "z": "tab_converter_tester",
+    "name": "ðŸ“– PANDUAN PENGUJIAN CONVERTER RS485 TO MODBUS TCP",
+    "info": "====================================================================\nPANDUAN DIAGNOSTIK HASIL PENGUJIAN CONVERTER:\n====================================================================\n\n1. KLIK TOMBOL INJECT DI SEBELAH KIRI:\n   - 'âš¡ Uji Inverter 1 (Unit ID 1)': Memeriksa Inverter Deye Unit 1.\n   - 'âš¡ Uji Inverter 2 (Unit ID 2)': Memeriksa Inverter Deye Unit 2.\n   - 'â˜€ï¸ Uji Pyranometer (Unit ID 3)': Memeriksa Sensor Radiasi Cuaca.\n   - 'ðŸ”„ Polling Otomatis 3s': Memantau komunikasi secara real-time terus-menerus.\n\n2. LIHAT TAB 'DEBUG' (Pojok Kanan Atas):\n   - âœ… HIJAU / SUKSES: Data terbaca normal. Konfigurasi RS-485 dan IP converter 100% BENAR.\n   - âš ï¸ KUNING / ERROR 0x0B: Converter aktif, namun slave di kabel RS485 belum membalas.\n     Periksa kabel A(+) dan B(-), pastikan baudrate converter adalah 9600 bps.\n   - âŒ MERAH / TIMEOUT: IP 10.10.10.6 tidak dapat dihubungi.\n     Pastikan kabel LAN tercolok ke Switch DIEWU TXI181 dan IP PC = 10.10.10.2.\n====================================================================",
+    "x": 310,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "inject_test_inv1",
+    "type": "inject",
+    "z": "tab_converter_tester",
+    "name": "âš¡ Uji Inverter 1 (Unit ID 1, Reg 0x0200)",
+    "props": [
+      {
+        "p": "unitId",
+        "v": "1",
+        "vt": "num"
+      },
+      {
+        "p": "regAddr",
+        "v": "512",
+        "vt": "num"
+      },
+      {
+        "p": "regCount",
+        "v": "2",
+        "vt": "num"
+      },
+      {
+        "p": "deviceLabel",
+        "v": "Inverter Deye Unit 1",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "test_inv1",
+    "x": 210,
+    "y": 120,
+    "wires": [
+      [
+        "func_build_query"
+      ]
+    ]
+  },
+  {
+    "id": "inject_test_inv2",
+    "type": "inject",
+    "z": "tab_converter_tester",
+    "name": "âš¡ Uji Inverter 2 (Unit ID 2, Reg 0x0200)",
+    "props": [
+      {
+        "p": "unitId",
+        "v": "2",
+        "vt": "num"
+      },
+      {
+        "p": "regAddr",
+        "v": "512",
+        "vt": "num"
+      },
+      {
+        "p": "regCount",
+        "v": "2",
+        "vt": "num"
+      },
+      {
+        "p": "deviceLabel",
+        "v": "Inverter Deye Unit 2",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "test_inv2",
+    "x": 210,
+    "y": 180,
+    "wires": [
+      [
+        "func_build_query"
+      ]
+    ]
+  },
+  {
+    "id": "inject_test_pyrano",
+    "type": "inject",
+    "z": "tab_converter_tester",
+    "name": "â˜€ï¸ Uji Pyranometer (Unit ID 3, Reg 0x0000)",
+    "props": [
+      {
+        "p": "unitId",
+        "v": "3",
+        "vt": "num"
+      },
+      {
+        "p": "regAddr",
+        "v": "0",
+        "vt": "num"
+      },
+      {
+        "p": "regCount",
+        "v": "1",
+        "vt": "num"
+      },
+      {
+        "p": "deviceLabel",
+        "v": "Sensor Pyranometer / Radiasi",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "test_pyrano",
+    "x": 220,
+    "y": 240,
+    "wires": [
+      [
+        "func_build_query"
+      ]
+    ]
+  },
+  {
+    "id": "inject_auto_poll",
+    "type": "inject",
+    "z": "tab_converter_tester",
+    "name": "ðŸ”„ Polling Otomatis Tiap 3 Detik (Inverter 1)",
+    "props": [
+      {
+        "p": "unitId",
+        "v": "1",
+        "vt": "num"
+      },
+      {
+        "p": "regAddr",
+        "v": "512",
+        "vt": "num"
+      },
+      {
+        "p": "regCount",
+        "v": "2",
+        "vt": "num"
+      },
+      {
+        "p": "deviceLabel",
+        "v": "Inverter Deye Unit 1 (Continuous)",
+        "vt": "str"
+      }
+    ],
+    "repeat": "3",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "auto_poll",
+    "x": 230,
+    "y": 300,
+    "wires": [
+      [
+        "func_build_query"
+      ]
+    ]
+  },
+  {
+    "id": "func_build_query",
+    "type": "function",
+    "z": "tab_converter_tester",
+    "name": "1. Buat Frame Modbus TCP",
+    "func": "const unitId = msg.unitId || 1;\nconst regAddr = msg.regAddr || 0;\nconst regCount = msg.regCount || 1;\n\n// MBAP Header (7 bytes):\n// TransID: 0x55AA (2B)\n// ProtoID: 0x0000 (2B)\n// Length : 0x0006 (2B)\n// Unit ID: 1B\n// PDU (5 bytes):\n// FC: 0x03 (1B)\n// RegAddr: 2B\n// RegCount: 2B\nconst buf = Buffer.alloc(12);\nbuf.writeUInt16BE(0x5500 + unitId, 0); // Trans ID\nbuf.writeUInt16BE(0x0000, 2);          // Modbus Protocol\nbuf.writeUInt16BE(0x0006, 4);          // Length\nbuf.writeUInt8(unitId, 6);             // Unit ID\nbuf.writeUInt8(0x03, 7);               // Function Code 0x03\nbuf.writeUInt16BE(regAddr, 8);         // Register Start\nbuf.writeUInt16BE(regCount, 10);       // Register Count\n\nmsg.payload = buf;\nmsg.startTime = Date.now();\n\n// Konfigurasi target TCP Converter\nmsg.host = msg.targetHost || \"10.10.10.6\";\nmsg.port = msg.targetPort || 502;\n\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 550,
+    "y": 200,
+    "wires": [
+      [
+        "tcp_request_node"
+      ]
+    ]
+  },
+  {
+    "id": "tcp_request_node",
+    "type": "tcp request",
+    "z": "tab_converter_tester",
+    "name": "2. Kirim ke Converter (10.10.10.6:502)",
+    "server": "10.10.10.6",
+    "port": "502",
+    "out": "time",
+    "splitc": "1500",
+    "ret": "buffer",
+    "x": 840,
+    "y": 200,
+    "wires": [
+      [
+        "func_parse_response"
+      ]
+    ]
+  },
+  {
+    "id": "func_parse_response",
+    "type": "function",
+    "z": "tab_converter_tester",
+    "name": "3. Analisis Hasil & Diagnostik RS-485",
+    "func": "const resp = msg.payload;\nconst latency = Date.now() - (msg.startTime || Date.now());\nconst targetDevice = msg.deviceLabel || 'Perangkat RS485';\n\nlet diag = {\n    target: `${msg.host || '10.10.10.6'}:502`,\n    device: targetDevice,\n    latencyMs: latency,\n    status: 'UNKNOWN',\n    icon: 'â“',\n    summary: '',\n    penjelasan: '',\n    hexSent: '',\n    hexReceived: ''\n};\n\nif (Buffer.isBuffer(resp)) {\n    diag.hexReceived = resp.toString('hex').match(/.{1,2}/g).join(' ').toUpperCase();\n}\n\nif (!Buffer.isBuffer(resp) || resp.length < 8) {\n    diag.status = 'ERROR_TIMEOUT';\n    diag.icon = 'âŒ';\n    diag.summary = 'TIMEOUT - Tidak ada balasan dari Converter';\n    diag.penjelasan = 'Converter di 10.10.10.6:502 tidak membalas. Periksa kabel LAN, pastikan IP PC adalah 10.10.10.2, dan Switch DIEWU TXI181 menyala.';\n    node.status({ fill: 'red', shape: 'dot', text: `Timeout (${latency}ms)` });\n} else {\n    const fc = resp[7];\n    if (fc === 0x03) {\n        // SUKSES\n        const byteCount = resp[8];\n        let valStr = '';\n        if (byteCount >= 2 && resp.length >= 11) {\n            const val1 = resp.readUInt16BE(9);\n            valStr = ` (Nilai Reg: ${val1} / 0x${val1.toString(16).toUpperCase()})`;\n        }\n        diag.status = 'OK';\n        diag.icon = 'âœ…';\n        diag.summary = `SUKSES! Data RS-485 Terbaca Sempurna${valStr}`;\n        diag.penjelasan = `Converter dan jalur RS-485 bekerja 100% normal. Data berhasil diambil dari ${targetDevice} via Switch DIEWU TXI181.`;\n        node.status({ fill: 'green', shape: 'dot', text: `ONLINE: ${targetDevice} (${latency}ms)` });\n    } else if (fc === 0x83) {\n        // MODBUS EXCEPTION\n        const excCode = resp.length > 8 ? resp[8] : 0;\n        if (excCode === 0x0B) {\n            diag.status = 'CONVERTER_OK_SLAVE_OFFLINE';\n            diag.icon = 'âš ï¸';\n            diag.summary = 'CONVERTER AKTIF, TETAPI DEVICE RS-485 BELUM MEMBALAS';\n            diag.penjelasan = 'KONEKSI TCP SUDAH BENAR! Converter menerima frame dan meneruskannya ke RS485, namun slave belum membalas (Error 0x0B). Cek: Kabel A(+) dan B(-), pastikan Baudrate Converter 9600 bps, dan Inverter sudah diberi daya.';\n            node.status({ fill: 'yellow', shape: 'ring', text: 'Converter OK, RS485 Tidak Respon (0x0B)' });\n        } else if (excCode === 0x0A) {\n            diag.status = 'GATEWAY_PATH_UNAVAILABLE';\n            diag.icon = 'âš ï¸';\n            diag.summary = 'GATEWAY PATH UNAVAILABLE (Error 0x0A)';\n            diag.penjelasan = 'Mode operasi converter belum diatur ke Modbus TCP to RTU Gateway.';\n            node.status({ fill: 'yellow', shape: 'ring', text: 'Gateway Path Error (0x0A)' });\n        } else {\n            diag.status = 'EXCEPTION';\n            diag.icon = 'âš ï¸';\n            diag.summary = `Modbus Exception Code: 0x0${excCode.toString(16)}`;\n            diag.penjelasan = `Converter mengembalikan error Modbus kode 0x${excCode.toString(16)}.`;\n            node.status({ fill: 'yellow', shape: 'ring', text: `Exception 0x${excCode.toString(16)}` });\n        }\n    } else {\n        diag.status = 'UNEXPECTED_RESPONSE';\n        diag.icon = 'âš ï¸';\n        diag.summary = `Function Code Tidak Dikenal: 0x${fc.toString(16)}`;\n        node.status({ fill: 'yellow', shape: 'dot', text: `Resp FC 0x${fc.toString(16)}` });\n    }\n}\n\nmsg.payload = diag;\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1160,
+    "y": 200,
+    "wires": [
+      [
+        "debug_diagnostic_output"
+      ]
+    ]
+  },
+  {
+    "id": "debug_diagnostic_output",
+    "type": "debug",
+    "z": "tab_converter_tester",
+    "name": "ðŸ“Š Hasil Diagnostik",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "statusVal": "payload.summary",
+    "statusType": "msg",
+    "x": 1420,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "catch_tcp_errors",
+    "type": "catch",
+    "z": "tab_converter_tester",
+    "name": "Tangkap Error TCP / Jaringan",
+    "scope": [
+      "tcp_request_node"
+    ],
+    "uncaught": false,
+    "x": 860,
+    "y": 280,
+    "wires": [
+      [
+        "func_handle_tcp_error"
+      ]
+    ]
+  },
+  {
+    "id": "func_handle_tcp_error",
+    "type": "function",
+    "z": "tab_converter_tester",
+    "name": "Format Error Jaringan",
+    "func": "const err = msg.error || {};\nmsg.payload = {\n    status: 'TCP_CONNECTION_FAILED',\n    icon: 'âŒ',\n    summary: 'GAGAL KONEKSI KE CONVERTER (Socket Error)',\n    penjelasan: `Tidak dapat membuka koneksi TCP ke 10.10.10.6:502 (${err.message || 'Connection Refused/Timeout'}). Pastikan kabel LAN tercolok ke Switch DIEWU TXI181 dan IP PC = 10.10.10.2.`,\n    errorDetail: err\n};\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1130,
+    "y": 280,
+    "wires": [
+      [
+        "debug_diagnostic_output"
+      ]
+    ]
+  }
+]

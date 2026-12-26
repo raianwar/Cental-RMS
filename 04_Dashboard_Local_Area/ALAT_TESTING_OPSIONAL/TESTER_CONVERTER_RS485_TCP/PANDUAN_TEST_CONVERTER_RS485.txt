@@ -1,0 +1,96 @@
+================================================================================
+   PANDUAN PENGUJIAN CONVERTER RS485 TO MODBUS TCP (10.10.10.6:502)
+   UNTUK INVERTER DEYE SUN-40K/50K & SENSOR PYRANOMETER PLTS 3T
+================================================================================
+
+Panduan ini digunakan untuk menguji apakah konfigurasi RS-485 pada converter
+(Baudrate 9600 bps, 8 Data bits, Parity None, 1 Stop bit) dan IP Modbus TCP
+(10.10.10.6:502) sudah masuk dan tembus ke perangkat di lapangan.
+
+--------------------------------------------------------------------------------
+1. TOPOLOGI & SAMBUNGAN KABEL FISIK
+--------------------------------------------------------------------------------
+[Komputer Dashboard / Laptop]
+      |
+       | (Kabel LAN RJ45, IP statis: 10.10.10.2)
+       v
+[Switch Industri DIEWU TXI181]
+       |
+       +---> Port LAN Converter RS485 to Modbus TCP (IP: 10.10.10.6:502)
+      |
+      +---> Port LAN PLC Schneider Modicon M241    (IP: 10.10.10.4:502)
+
+Pada Terminal Sisi Serial Converter:
+- Terminal A (+)  ---> Kabel RS-485 (+) Pin Inverter Deye / Pyranometer
+- Terminal B (-)  ---> Kabel RS-485 (-) Pin Inverter Deye / Pyranometer
+- Terminal GND    ---> Shield Ground Kabel STP (Opsional)
+
+--------------------------------------------------------------------------------
+2. CARA PENGUJIAN DENGAN NODE-RED (VISUAL & DETAIL)
+--------------------------------------------------------------------------------
+1. Dobel-klik file:
+   "1_JALANKAN_TESTER_NODE_RED.bat"
+2. Browser akan terbuka otomatis ke alamat:
+   http://localhost:1880
+3. Buka tab flow:
+   "PENGUJIAN CONVERTER RS485 TO MODBUS TCP"
+4. Buka tab "Debug" di pojok kanan atas Node-RED (ikon kumbang/bug).
+5. Klik tombol Inject (kotak kecil di sebelah kiri node):
+   - Klik "⚡ Uji Inverter 1 (Unit ID 1, Reg 0x0200)"
+   - Klik "⚡ Uji Inverter 2 (Unit ID 2, Reg 0x0200)"
+   - Klik "☀️ Uji Pyranometer (Unit ID 3, Reg 0x0000)"
+   - Atau aktifkan "🔄 Polling Otomatis Tiap 3 Detik" untuk monitoring terus-menerus.
+
+--------------------------------------------------------------------------------
+3. CARA PENGUJIAN DENGAN PYTHON (SUPER CEPAT - 1 DETIK DI CMD)
+--------------------------------------------------------------------------------
+Jika ingin tes cepat langsung tanpa membuka browser Node-RED:
+1. Dobel-klik file:
+   "2_JALANKAN_TESTER_PYTHON_INSTAN.bat"
+2. Terminal hitam akan langsung mengirim probe TCP Modbus dan menganalisis
+   hasilnya dalam hitungan detik.
+
+--------------------------------------------------------------------------------
+4. CARA MEMBACA HASIL DIAGNOSTIK
+--------------------------------------------------------------------------------
+Ada 3 kemungkinan status hasil pengujian:
+
+A. STATUS [SUKSES 100%] (Warna Hijau):
+   - Arti: Data register dari Inverter Deye / Pyranometer berhasil terbaca!
+   - Kesimpulan:
+      * IP dan Port TCP (10.10.10.6:502) SUDAH BENAR.
+     * Konfigurasi RS-485 pada converter (9600 bps, 8-N-1) SUDAH BENAR.
+     * Sambungan kabel A(+) dan B(-) SUDAH BENAR.
+     * Sistem SCADA Dashboard siap 100% membaca inverter!
+
+B. STATUS [CONVERTER AKTIF, TETAPI DEVICE RS-485 TIDAK RESPON (0x0B)] (Warna Kuning):
+   - Arti: Converter merespons Modbus Exception 0x0B (Gateway Target Failed).
+   - Kesimpulan:
+      * Sisi Ethernet Converter SUDAH BENAR (10.10.10.6:502 aktif).
+     * Converter sudah mencoba meneruskan paket ke kabel RS-485.
+     * TETAPI Inverter atau Sensor di jalur RS-485 belum menjawab.
+   - Solusi:
+     1. Periksa kabel A(+) dan B(-), coba tukar A dan B jika terbalik.
+     2. Pastikan baudrate di web-config converter diatur ke 9600 bps (bukan 115200).
+     3. Pastikan Inverter Deye sudah dinyalakan (DC switch ON / AC grid ON).
+     4. Pastikan Slave ID Inverter di layar LCD Deye diatur ke 01 dan 02.
+
+C. STATUS [TIMEOUT / SOCKET ERROR] (Warna Merah):
+    - Arti: Komputer tidak bisa membuka koneksi TCP ke 10.10.10.6:502.
+    - Solusi:
+      1. Pastikan IP LAN Komputer Anda diset statis ke: 10.10.10.2.
+         (Cukup jalankan "1_KLIK_MULAI_DASHBOARD.bat" atau skrip IP otomatis).
+      2. Periksa kabel LAN dari Converter ke Switch DIEWU TXI181.
+      3. Pastikan adaptor power converter menyala (LED Power menyala hijau/merah).
+      4. Buka CMD, ketik: ping 10.10.10.6
+
+--------------------------------------------------------------------------------
+5. INDIKATOR LAMPU LED FISIK PADA CONVERTER
+--------------------------------------------------------------------------------
+Saat tombol inject di Node-RED diklik:
+- Lampu TX (Transmit) pada converter harus BERKEDIP (artinya converter mengirim
+  sinyal ke kabel RS-485).
+- Lampu RX (Receive) pada converter harus IKUT BERKEDIP (artinya Inverter membalas).
+  Jika hanya TX yang berkedip tapi RX tidak pernah berkedip sama sekali, berarti
+  kabel RS-485 belum tersambung ke Inverter atau baudrate tidak cocok.
+================================================================================

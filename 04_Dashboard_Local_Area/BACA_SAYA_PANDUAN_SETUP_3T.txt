@@ -1,0 +1,138 @@
+================================================================================
+   PANDUAN LENGKAP DEPLOYMENT, AUTO-START & OPERASIONAL SCADA PLTS 3T (7 WILAYAH)
+================================================================================
+Paket ini bersifat PORTABLE (Turnkey & Standalone).
+TIDAK PERLU menginstall Python, TIDAK PERLU koneksi internet, dan TIDAK PERLU
+mengedit file kode secara manual. Cukup gunakan mouse dan browser!
+
+--------------------------------------------------------------------------------
+LANGKAH 1: SALIN FOLDER DARI FLASHDISK KE PC GARDU PLTS
+--------------------------------------------------------------------------------
+1. Colokkan Flashdisk USB ke PC All-In-One / Komputer gardu PLTS.
+2. Salin (Copy) folder "PAKET_DEPLOY_SCADA_PLTS_MODBUS_TCP" ini ke Drive C: komputer,
+   misalnya menjadi: "C:\SSC_PLTS_DASHBOARD"
+   (Sangat disarankan menyalin ke Drive C agar pembacaan data cepat dan aman).
+--------------------------------------------------------------------------------
+LANGKAH 1.5: PENGATURAN IP JARINGAN LAN (HANYA 1 KALI KLIK)
+--------------------------------------------------------------------------------
+Jika menggunakan Switch Industri (DIEWU TXI181) yang menghubungkan PLC (10.10.10.4) 
+dan Modbus Converter (192.168.1.1):
+1. Dobel-klik file:
+   ==> "0_SETTING_IP_LAN_OTOMATIS.bat"
+2. Pilih opsi [1] (Pasang Dual IP Otomatis).
+   Script akan otomatis memasang Dual IP (192.168.1.100 & 10.10.10.100) dan 
+   mengetes koneksi ping ke PLC dan Modbus Converter secara otomatis.
+
+--------------------------------------------------------------------------------
+LANGKAH 2: REGISTRASI & SETUP WILAYAH (HANYA 1 KALI SAAT AWAL KOMISIONING)
+--------------------------------------------------------------------------------
+1. Dobel-klik file:
+   ==> "2_SETUP_WILAYAH_BROWSER.bat"
+   (Atau jalankan "1_KLIK_MULAI_DASHBOARD.bat", jika sistem baru belum disetup,
+   browser akan otomatis langsung mengarahkan Anda ke Wizard Registrasi).
+
+2. Browser akan otomatis terbuka ke Wizard Setup & Registrasi Wilayah 3T:
+   
+   - LANGKAH 1: Pilih Nama Wilayah dari menu dropdown
+     Pilihan 7 Wilayah:
+     * Area 01 : Labobar (W3)      -> 160 kW, 4 Inverter
+     * Area 02 : Nurkat (W3)       -> 160 kW, 4 Inverter
+     * Area 03 : Natahabe Woja (W5)-> 150 kW, 3 Inverter
+     * Area 04 : Romnus (W3)       -> 120 kW, 3 Inverter
+     * Area 05 : Lingada (W3)      -> 120 kW, 3 Inverter
+     * Area 06 : Langaliwu (W5)    -> 140 kW, 4 Inverter
+     * Area 07 : Samparong (W5)    -> 250 kW, 5 Inverter
+     (Semua parameter kapasitas kW, jumlah inverter, dan PLC otomatis terisi!)
+
+   - LANGKAH 2: Masukkan Nama Teknisi / Petugas Lapangan & Password Admin.
+
+   - LANGKAH 3: Pilih Port Komunikasi Inverter (USB RS-485 COM Port / TCP Gateway).
+     Klik tombol "Pindai COM Port" untuk deteksi otomatis kabel USB converter!
+
+   - LANGKAH 4: Uji Diagnostik Koneksi Otomatis
+     Klik tombol "Jalankan Tes Koneksi Sekarang" untuk memeriksa:
+     [v] Status Kabel USB RS-485
+     [v] Status Kabel LAN ke PLC Schneider (10.10.10.4:502)
+     [v] Status Gateway TCP (jika ada)
+     [v] Status Internet / Cloud (opsional, jika offline tetap 100% jalan!)
+
+   - LANGKAH 5: Klik tombol "SIMPAN & TERAPKAN KONFIGURASI"
+     Sistem akan menyimpan konfigurasi secara PERMANEN di config.json dan 
+     langsung membuka Dashboard Monitoring Utama.
+     
+     CATATAN: SETUP HANYA DILAKUKAN 1 KALI. 
+     Setelah tersimpan, konfigurasi TIDAK AKAN HILANG atau ter-reset meski PC
+     dimatikan, direstart, atau listrik padam total.
+
+--------------------------------------------------------------------------------
+LANGKAH 3: PASANG AUTO-START SERVICE (START OTOMATIS SAAT LISTRIK MATI / RESTART)
+--------------------------------------------------------------------------------
+Agar sistem menyala otomatis tanpa perlu diklik manual saat komputer gardu hidup:
+1. Klik kanan pada file:
+   ==> "4_PASANG_AUTOSTART_WINDOWS.bat"
+2. Pilih "Run as Administrator" (Jalankan sebagai Administrator).
+3. Script otomatis mendaftarkan:
+   [v] Windows Task Scheduler (Prioritas Tertinggi saat Windows booting/login)
+   [v] Shortcut Startup Windows (Redundansi ganda folder Startup)
+   [v] Ikon Pintasan "SSC PLTS Dashboard" di Desktop Operator.
+4. Muncul pesan hijau: "STATUS: AUTO-START WINDOWS BERHASIL DIAKTIFKAN 100%".
+
+TIPS TAMBAHAN UNTUK GARDU 3T (OPERASIONAL 24/7 TANPA OPERATOR):
+- Masuk ke BIOS Motherboard PC (tekan tombol DEL / F2 saat PC baru menyala):
+  Cari menu "Power Management" -> Ubah "AC Power Recovery" atau 
+  "Restore on AC Power Loss" menjadi "POWER ON".
+- Dengan setelan ini, begitu listrik panel surya / genset menyala kembali setelah
+  padam, PC gardu akan OTOMATIS MENYALA SENDIRI, dan sistem SCADA langsung start
+  otomatis menampilkan dashboard monitoring tanpa perlu campur tangan siapapun!
+
+--------------------------------------------------------------------------------
+FITUR KHUSUS SUPERADMIN: FACTORY RESET (RESET KE SETELAN PABRIK)
+--------------------------------------------------------------------------------
+Jika gardu PLTS dipindahkan lokasinya, diganti kapasitasnya, atau ingin
+mengulangi konfigurasi wizard dari awal:
+1. Buka Dashboard Monitoring (http://localhost:8080).
+2. Login menggunakan akun Super Administrator:
+   - Username : superadmin
+   - Password : (Password superadmin yang telah ditentukan)
+3. Masuk ke tab "Pengaturan Sistem" (ikon gerigi).
+4. Gulir ke bawah ke Card "6. Zona Bahaya: Reset ke Setelan Pabrik".
+5. Klik tombol merah "RESET KE SETELAN PABRIK".
+6. Ketik kata kunci konfirmasi: RESET
+7. Klik tombol "Ya, Reset Sekarang".
+   Sistem secara otomatis:
+   - Mencadangkan (backup) konfigurasi lama ke folder arsip:
+     "BACKUP_ARSIP/backup_sebelum_factory_reset_<tanggal_jam>/"
+   - Mereset config.json ke template awal pabrik.
+   - Mengarahkan kembali browser ke halaman Wizard Registrasi (setup.html).
+   (Fitur ini DIKUNCI KHUSUS SUPERADMIN, operator biasa tidak bisa mereset).
+
+--------------------------------------------------------------------------------
+DAFTAR MENU & BATCH SCRIPT DALAM PAKET USB:
+--------------------------------------------------------------------------------
+1. 1_KLIK_MULAI_DASHBOARD.bat
+   -> Menyalakan Server SCADA dan membuka browser ke http://localhost:8080.
+2. 2_SETUP_WILAYAH_BROWSER.bat
+   -> Membuka Wizard Registrasi Wilayah & Setting Hardware di browser.
+3. 3_CEK_KONEKSI_DEVICE.bat
+   -> Uji diagnostik mandiri kabel USB RS485 & IP LAN PLC Schneider (10.10.10.4).
+4. 4_PASANG_AUTOSTART_WINDOWS.bat
+   -> Mengaktifkan service auto-start saat Windows boot / komputer menyala.
+5. 5_HAPUS_AUTOSTART_WINDOWS.bat
+   -> Mencopot settingan auto-start jika ingin kembali ke mode start manual.
+6. 6_BACKUP_DATABASE.bat
+   -> Mencadangkan file config.json & arsip telemetri logs/ ke folder cadangan.
+7. 7_UPDATE_APLIKASI.bat
+   -> Memperbarui file aplikasi (HTML/CSS/JS) tanpa merusak konfigurasi database.
+8. PILIH_WILAYAH_OFFLINE_CLI.bat
+   -> Opsi alternatif pemilihan wilayah via terminal teks hitam CMD.
+
+--------------------------------------------------------------------------------
+KEAMANAN DATA & TELEMETRI:
+--------------------------------------------------------------------------------
+- Semua data produksi kWh harian, tegangan, arus, suhu, dan catatan alarm 
+  disimpan di folder lokal "logs/" (database SQLite & file CSV).
+- Data TIDAK AKAN HILANG saat komputer mati atau restart.
+- Sistem 100% Hotplug Safe: Jika kabel USB RS485 atau kabel LAN tersenggol atau
+  dicabut, sistem tidak akan crash. Begitu dipasang kembali, koneksi data
+  langsung pulih otomatis!
+================================================================================

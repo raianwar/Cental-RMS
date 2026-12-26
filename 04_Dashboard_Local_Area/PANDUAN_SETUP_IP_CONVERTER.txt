@@ -1,0 +1,87 @@
+================================================================================
+   PANDUAN MEMASANG IP CONVERTER PUSR USR-TCP232-304 KE 10.10.10.6
+   (Langkah sekali jalan / one-time saat komisioning)
+================================================================================
+
+MENGAPA BUTUH INI?
+  Topologi lapangan memakai SATU subnet 10.10.10.0/24:
+      - PC Dashboard  : 10.10.10.2  (otomatis dipasang 1_KLIK_MULAI_DASHBOARD.bat)
+      - PLC M241      : 10.10.10.4  (default PLC Schneider, sudah pas)
+      - PUSR Converter: 10.10.10.6  <-- YANG INI YANG HARUS DIKETAH
+  Default pabrik PUSR USR-TCP232-304 biasanya 192.168.1.1, jadi IP-nya
+  TIDAK sama subnet dengan PLC & PC. Converter harus diubah ke 10.10.10.6
+  agar semua perangkat bicara lewat switch DIEWU TXI181 yang sama.
+
+  Ini pekerjaan SATU KALI SAJA. Setelah di-set, IP converter tidak berubah
+  meskipun daya dimatikan.
+
+--------------------------------------------------------------------------------
+CARA A: MEMAKAI SOFTWARE KONFIGURASI USR (PALING MUDAH)
+--------------------------------------------------------------------------------
+Persiapan:
+  1. Koneksikan kabel RS-485 dari converter ke PC via dongle USB-RS485,
+     ATAU hubungkan PC & converter ke switch DIEWU yang sama.
+  2. Download software "USR-TCP232-304 Configuration Software" dari situs USR
+     (www.usr.cn). Biasanya sudah termasuk di CD/disket pembelian converter.
+
+Langkah:
+  1. Buka software konfigurasi USR.
+  2. Pilih port COM yang terhubung ke converter (coba satu-satu jika tidak
+     yakin, biasanya COM1/COM2). Baud 9600, 8-N-1.
+  3. Klik "Read" / "BACA" untuk menarik konfigurasi converter.
+  4. Pada tab Network/Ethernet, set:
+       * IPv4 Address  : 10.10.10.6
+       * Subnet Mask   : 255.255.255.0
+       * Gateway       : (kosongkan)
+       * DHCP          : MATIKAN (Static)
+  5. Pada tab Serial, pastikan:
+       * Baudrate  : 9600
+       * Data Bits : 8
+       * Parity    : None
+       * Stop Bits : 1
+       * Mode TCP  : "TCP Server" atau "Transparent (transparent/Transparent
+         transmission)" dengan Local Port 502.
+  6. Klik "Write" / "TULIS" / "SAVE & REBOOT". Tunggu converter restart.
+
+--------------------------------------------------------------------------------
+CARA B: MEMAKAI TCP / WEB (JIKA SOFTWARE USR TIDAK TERSEDIA)
+--------------------------------------------------------------------------------
+  1. Set PC sementara ke subnet factory converter. Umumnya USR memakai
+     192.168.1.100/255.255.255.0.
+        - Buka cmd ->
+          ipconfig /release
+          netsh interface ip set address "Ethernet" static 192.168.1.100 255.255.255.0
+        - Ping 192.168.1.1  (IP factory converter). Jika hitung, lanjut.
+  2. Jika converter punya halaman web, buka http://192.168.1.1 di browser.
+     Jika tidak, pakai client serial TCP sederhana untuk set IP.
+  3. Di halaman web / tool, ubah:
+       IPv4 = 10.10.10.6
+       Mask = 255.255.255.0
+       DHCP = Static / OFF
+     Simpan & reboot.
+  4. Kembalikan PC ke subnet lapangan:
+       netsh interface ip set address "Ethernet" static 10.10.10.2 255.255.255.0
+     (atau jalankan 1_KLIK_MULAI_DASHBOARD.bat sebagai Administrator).
+  5. Ping 10.10.10.6  -> harus HITUNG.
+
+--------------------------------------------------------------------------------
+JIKA SANGAT BINGUNG / PUSING:
+--------------------------------------------------------------------------------
+  Tekan & tahan tombol RESET kecil di badan converter (2-3 detik).
+  Converter akan kembali ke setelan pabrik (IP factory), lalu ulangi Cara A.
+
+--------------------------------------------------------------------------------
+SETELAH CONVERTER BISA DIPING (10.10.10.6 HITUNG):
+--------------------------------------------------------------------------------
+  1. Jalankan 6_DIAGNOSTIK_JARINGAN.bat
+  2. Baris "Modbus GW 10.10.10.6:502 : BUKA" = SUKSES.
+  3. Jalankan 1_KLIK_MULAI_DASHBOARD.bat -> dashboard akan mulai membaca
+     Inverter Deye & Pyranometer lewat converter.
+
+CATATAN:
+  - Jika setelah set IP converter tetap tidak bisa diping, cek:
+      * Mask 255.255.255.0 sudah terpasang di converter.
+      * Mode port TCP = "Transparent" / "RTU over TCP" (bukan TCP Client).
+      * Port lokal = 502.
+      * Switch DIEWU TXI181 menyala & kabel LAN converter tercolok.
+================================================================================

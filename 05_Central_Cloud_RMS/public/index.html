@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSC Central Cloud RMS — 7 Area PLTS Hybrid 3T</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ================= TOP HEADER BAR ================= -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-badge">
+        <span class="brand-icon">☀</span>
+        <div>
+          <h1 class="brand-title">Central Cloud RMS <span class="badge-fleet">7 AREA • 1.1 MWp</span></h1>
+          <p class="brand-sub">Sistem Monitoring Terpusat PLTS Hybrid 3T — Klaster W3 (Maluku) & W5 (NTT)</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="status-pill" id="mqttStatusPill" title="Status Koneksi MQTT Broker Pusat">
+        <span class="dot offline" id="mqttDot"></span>
+        <span id="mqttStatusText">MQTT: Menghubungkan...</span>
+      </div>
+
+      <div class="multi-clock-bar" title="Zona Waktu Indonesia: Pusat (WIB), Klaster W5 NTT (WITA), Klaster W3 Maluku (WIT)">
+        <div class="tz-clock-item">
+          <span class="tz-tag">WIB • Pusat</span>
+          <strong class="tz-time" id="clockWib">--:--:--</strong>
+        </div>
+        <span class="tz-sep"></span>
+        <div class="tz-clock-item">
+          <span class="tz-tag w5">WITA • W5 NTT</span>
+          <strong class="tz-time" id="clockWita">--:--:--</strong>
+        </div>
+        <span class="tz-sep"></span>
+        <div class="tz-clock-item">
+          <span class="tz-tag w3">WIT • W3 Maluku</span>
+          <strong class="tz-time" id="clockWit">--:--:--</strong>
+        </div>
+      </div>
+
+      <button type="button" class="btn-icon" id="btnThemeToggle" onclick="toggleTheme()" title="Ganti Tema Gelap / Terang">
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel">DARK</span>
+      </button>
+
+      <div class="partner-logos">
+        <img src="assets/logo-ssc.png" alt="SSC" class="partner-logo" />
+        <span class="logo-sep"></span>
+        <img src="assets/logo-tmo.png" alt="TMO" class="partner-logo" />
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= PAGE NAVIGATION BAR ================= -->
+  <nav class="page-nav">
+    <div class="page-nav-inner">
+      <button type="button" class="nav-tab active" id="navTabOverview" onclick="switchPage('overview')">
+        <span>📊</span>
+        <span>Overview 7 Wilayah</span>
+        <span class="nav-badge" id="navOnlineBadge">0/7</span>
+      </button>
+      <button type="button" class="nav-tab" id="navTabMap" onclick="switchPage('map')">
+        <span>🗺</span>
+        <span>Peta & Detail Area</span>
+      </button>
+      <button type="button" class="nav-tab" id="navTabExport" onclick="switchPage('export')">
+        <span>📥</span>
+        <span>Data Log & Export</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="container">
+    <!-- SHARED ROW: FLEET EXECUTIVE KPI STRIP -->
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-pv">
+        <div class="kpi-head">
+          <span class="kpi-label">TOTAL DAYA SOLAR PV (FLEET)</span>
+          <span class="kpi-icon">☀</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiTotalPv">0.0</span>
+          <span class="kpi-unit">kW</span>
+        </div>
+        <div class="kpi-bar-track">
+          <div class="kpi-bar-fill pv" id="kpiPvBar" style="width: 0%;"></div>
+        </div>
+        <div class="kpi-foot">
+          <span>Kapasitas: <strong id="kpiTotalCap">1,100 kWp</strong></span>
+          <span id="kpiUtilPct">0.0%</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-load">
+        <div class="kpi-head">
+          <span class="kpi-label">TOTAL BEBAN WARGA (LVMDP)</span>
+          <span class="kpi-icon">⚡</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiTotalLoad">0.0</span>
+          <span class="kpi-unit">kW</span>
+        </div>
+        <div class="kpi-sub-metric">
+          Konsumsi Hari Ini: <strong id="kpiLoadKwh">0.0 kWh</strong>
+        </div>
+        <div class="kpi-foot">
+          <span>Distribusi 7 Desa</span>
+          <span id="kpiNetFlow">Seimbang</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-bess">
+        <div class="kpi-head">
+          <span class="kpi-label">RATA-RATA BATERAI BESS</span>
+          <span class="kpi-icon">🔋</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiAvgSoc">0.0</span>
+          <span class="kpi-unit">%</span>
+        </div>
+        <div class="kpi-bar-track">
+          <div class="kpi-bar-fill bess" id="kpiSocBar" style="width: 0%;"></div>
+        </div>
+        <div class="kpi-foot">
+          <span>Arus Bersih BESS</span>
+          <strong id="kpiBatKw">0.0 kW</strong>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-energy">
+        <div class="kpi-head">
+          <span class="kpi-label">PRODUKSI ENERGI HARI INI</span>
+          <span class="kpi-icon">📈</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiPvKwh">0.0</span>
+          <span class="kpi-unit">kWh</span>
+        </div>
+        <div class="kpi-sub-metric">
+          Neraca Fleet: <strong id="kpiNetKwh">+0.0 kWh</strong>
+        </div>
+        <div class="kpi-foot">
+          <span>Akumulasi 7 Lokasi</span>
+          <span id="kpiPacketCount">0 pkt</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-health">
+        <div class="kpi-head">
+          <span class="kpi-label">STATUS KONEKSI & PROTEKSI</span>
+          <span class="kpi-icon">🛰</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiOnlineAreas">0</span>
+          <span class="kpi-unit">/ 7 Area Online</span>
+        </div>
+        <div class="kpi-sub-metric" id="kpiAlertSummaryText">
+          Proteksi: <strong class="text-green">Normal (0 Alarm)</strong>
+        </div>
+        <div class="kpi-foot">
+          <span id="kpiW3Stat">W3: 0/4</span>
+          <span id="kpiW5Stat">W5: 0/3</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 1: OVERVIEW 7 WILAYAH (GRAPH, CUACA, BATTERY HEALTH, PR, STATUS) -->
+    <!-- =================================================================== -->
+    <div id="page-overview" class="page-view active">
+      <!-- 1. GRAFIK GABUNGAN 7 WILAYAH -->
+      <section class="charts-row">
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-icon">📈</span>
+              <div>
+                <h2>Tren Daya & Radiasi Fleet (7 Wilayah)</h2>
+                <p class="panel-sub">Grafik gabungan Total Solar PV, Beban Warga, dan rata-rata Radiasi GHI</p>
+              </div>
+            </div>
+            <div class="map-controls">
+              <button type="button" class="btn-chip active" id="btnHist1h" onclick="setHistoryHours(1)">1 Jam</button>
+              <button type="button" class="btn-chip" id="btnHist6h" onclick="setHistoryHours(6)">6 Jam</button>
+              <button type="button" class="btn-chip" id="btnHist24h" onclick="setHistoryHours(24)">24 Jam</button>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="fleetTrendChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-icon">📊</span>
+              <div>
+                <h2>Perbandingan Daya PV vs Beban per Wilayah</h2>
+                <p class="panel-sub">Distribusi beban warga & produksi surya aktual lintas 7 desa (kW)</p>
+              </div>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="areaCompareChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. KEADAAN CUACA & BATTERY HEALTH (2 KOLOM SEJAJAR) -->
+      <section class="two-col-row">
+        <!-- 2A. KEADAAN CUACA 7 WILAYAH -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-icon">🌤</span>
+              <div>
+                <h2>Keadaan Cuaca 7 Wilayah</h2>
+                <p class="panel-sub">Telemetri Weather Station WP-2S (Radiasi, Suhu Ambien, RH, Angin & Insolasi)</p>
+              </div>
+            </div>
+            <span class="summary-pill" id="ovWeatherOnlinePill">0/7 Sensor Aktif</span>
+          </div>
+
+          <div class="mini-kpi-strip">
+            <div class="mini-kpi">
+              <span>Rata-rata Radiasi</span>
+              <strong class="text-amber" id="ovAvgIrrad">0 W/m²</strong>
+            </div>
+            <div class="mini-kpi">
+              <span>Suhu Area Rata-rata</span>
+              <strong class="text-cyan" id="ovAvgTemp">0.0 °C</strong>
+            </div>
+            <div class="mini-kpi">
+              <span>Kelembaban (RH)</span>
+              <strong id="ovAvgHum">0.0 %</strong>
+            </div>
+            <div class="mini-kpi">
+              <span>Insolasi (PSH)</span>
+              <strong class="text-green" id="ovAvgInsol">0.00 kWh/m²</strong>
+            </div>
+          </div>
+
+          <div class="ov-list" id="ovWeatherList">
+            <!-- Populated by app.js -->
+          </div>
+        </div>
+
+        <!-- 2B. BATTERY HEALTH 7 WILAYAH -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-icon">🔋</span>
+              <div>
+                <h2>Battery Health (BESS 7 Wilayah)</h2>
+                <p class="panel-sub">Kesehatan sel LiFePO4 (SOC, SOH, Suhu & Arus Daya) dari 26 Unit BMS</p>
+              </div>
+            </div>
+            <span class="summary-pill" id="ovBatOnlinePill">0/26 BMS Online</span>
+          </div>
+
+          <div class="mini-kpi-strip">
+            <div class="mini-kpi">
+              <span>Kapasitas Total BESS</span>
+              <strong id="ovTotalBatCap">7.966,72 kWh</strong>
+            </div>
+            <div class="mini-kpi">
+              <span>Rata-rata SOC</span>
+              <strong class="text-green" id="ovBatAvgSoc">0.0 %</strong>
+            </div>
+            <div class="mini-kpi">
+              <span>Rata-rata SOH (Health)</span>
+              <strong class="text-cyan" id="ovBatAvgSoh">0.0 %</strong>
+            </div>
+            <div class="mini-kpi">
+              <span>Suhu Avg / Maks</span>
+              <strong id="ovBatTempStat">0.0 / 0.0 °C</strong>
+            </div>
+          </div>
+
+          <div class="ov-list" id="ovBatteryList">
+            <!-- Populated by app.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. PERFORMANCE & STATUS OPERASIONAL PLTS (7 WILAYAH) -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="panel-icon">⚡</span>
+            <div>
+              <h2>Performance & Status Operasional PLTS (7 Wilayah)</h2>
+              <p class="panel-sub">Matriks Performance Ratio (PR), Specific Yield, kesiapan Inverter/BMS/PLC, dan klik baris untuk detail perangkat</p>
+            </div>
+          </div>
+          <div class="perf-summary-pills">
+            <span class="summary-pill">PR Fleet: <strong class="text-amber" id="ovFleetPr">0.0%</strong></span>
+            <span class="summary-pill">Specific Yield: <strong class="text-cyan" id="ovFleetYield">0.00 kWh/kWp</strong></span>
+            <span class="summary-pill">Inverter: <strong class="text-green" id="ovInvTotalStat">0/26</strong></span>
+            <span class="summary-pill">Kontaktor ON: <strong id="ovContactorStat">0/7</strong></span>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="fleet-table">
+            <thead>
+              <tr>
+                <th>Wilayah PLTS</th>
+                <th>Status PLTS</th>
+                <th>Inverter</th>
+                <th>Baterai BESS</th>
+                <th>Kontaktor (PLC)</th>
+                <th>Daya PV / Kap.</th>
+                <th>Beban Warga</th>
+                <th>Energi Hari Ini</th>
+                <th>PR / Yield</th>
+                <th>Alarm</th>
+              </tr>
+            </thead>
+            <tbody id="ovStatusTableBody">
+              <!-- Populated by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 3: DATA LOG & EXPORT ANALITIK (FILTER + TABEL PRATINJAU + CSV) -->
+    <!-- =================================================================== -->
+    <div id="page-export" class="page-view">
+      <section class="panel export-panel">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="panel-icon">📥</span>
+            <div>
+              <h2>Export Data Analitik (CSV / Excel)</h2>
+              <p class="panel-sub">Pilih wilayah, format analitik, dan rentang tanggal/jam — lihat pratinjau tabel di bawah sebelum mengunduh</p>
+            </div>
+          </div>
+          <span class="summary-pill" id="exportStatsBadge">Memeriksa jumlah data...</span>
+        </div>
+
+        <div class="export-controls-grid">
+          <div class="export-field">
+            <label for="exportScope">Cakupan Wilayah</label>
+            <select id="exportScope" class="select-filter" onchange="onExportFilterChanged()">
+              <option value="ALL">Semua 7 Wilayah (Fleet)</option>
+              <option value="W3">Klaster W3 — Maluku (4 Desa)</option>
+              <option value="W5">Klaster W5 — NTT (3 Desa)</option>
+              <option value="area-01">Desa Labobar (area-01)</option>
+              <option value="area-02">Desa Nurkat (area-02)</option>
+              <option value="area-03">Desa Natahabe Woja (area-03)</option>
+              <option value="area-04">Desa Romnus (area-04)</option>
+              <option value="area-05">Desa Lingada (area-05)</option>
+              <option value="area-06">Desa Langaliwu (area-06)</option>
+              <option value="area-07">Desa Samparong (area-07)</option>
+            </select>
+          </div>
+
+          <div class="export-field">
+            <label for="exportMode">Format Analitik</label>
+            <select id="exportMode" class="select-filter" onchange="onExportFilterChanged()">
+              <option value="raw">Detail per Wilayah (1 Baris / Area / Menit)</option>
+              <option value="fleet">Agregat Total Fleet (Gabungan / Menit)</option>
+              <option value="butir5">Format Telemetri</option>
+            </select>
+          </div>
+
+          <div class="export-field export-range-field">
+            <label>Rentang Tanggal & Jam (WIB)</label>
+            <div class="export-range-inputs">
+              <input type="date" id="exportDateFrom" class="select-filter mono-input" onchange="onExportFilterChanged()" />
+              <input type="time" id="exportTimeFrom" class="select-filter mono-input" value="00:00" onchange="onExportFilterChanged()" />
+              <span class="range-sep">s/d</span>
+              <input type="date" id="exportDateTo" class="select-filter mono-input" onchange="onExportFilterChanged()" />
+              <input type="time" id="exportTimeTo" class="select-filter mono-input" value="23:59" onchange="onExportFilterChanged()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="export-footer-bar">
+          <div class="map-controls">
+            <span style="font-size:0.74rem;color:var(--text-muted);font-weight:600;">Preset Cepat:</span>
+            <button type="button" class="btn-chip active" id="expPresetToday" onclick="setExportPreset('today')">Hari Ini</button>
+            <button type="button" class="btn-chip" id="expPreset24h" onclick="setExportPreset('24h')">24 Jam</button>
+            <button type="button" class="btn-chip" id="expPreset7d" onclick="setExportPreset('7d')">7 Hari</button>
+            <button type="button" class="btn-chip" id="expPreset30d" onclick="setExportPreset('30d')">30 Hari</button>
+            <button type="button" class="btn-chip" id="expPresetAll" onclick="setExportPreset('all')">Semua Data</button>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn-chip" onclick="loadExportPreview(1)">🔄 Muat Ulang Tabel</button>
+            <button type="button" class="btn-export-primary" onclick="downloadAnalyticsCsv()">
+              <span>📥 Unduh CSV (Siap Excel)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TABEL PRATINJAU DATA LOG SEBELUM EXPORT -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="panel-icon">📋</span>
+            <div>
+              <h2>Pratinjau Tabel Data Log</h2>
+              <p class="panel-sub" id="exportPreviewSub">Menampilkan data terbaru di atas sesuai filter & rentang waktu terpilih</p>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label for="exportPageSize" style="font-size:0.74rem;color:var(--text-muted);">Baris/hal:</label>
+            <select id="exportPageSize" class="select-filter" onchange="loadExportPreview(1)">
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="fleet-table export-preview-table">
+            <thead id="exportPreviewTableHead"></thead>
+            <tbody id="exportPreviewTableBody">
+              <tr><td style="text-align:center;padding:24px;color:var(--text-muted);">Memuat pratinjau data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-pagination">
+          <span class="pagination-info" id="exportPaginationInfo">Halaman 1 dari 1</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-chip" id="btnExportPrev" onclick="changeExportPage(-1)">◀ Sebelumnya</button>
+            <button type="button" class="btn-chip" id="btnExportNext" onclick="changeExportPage(1)">Berikutnya ▶</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 2: PETA INTERAKTIF & KARTU 7 AREA                              -->
+    <!-- =================================================================== -->
+    <div id="page-map" class="page-view">
+      <!-- INTERACTIVE MAP (KLASTER W3 MALUKU & W5 NTT) -->
+      <section class="panel map-panel">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="panel-icon">🗺</span>
+            <div>
+              <h2>Peta Sebaran Geografis PLTS Hybrid 3T</h2>
+              <p class="panel-sub">Klik pin lokasi desa untuk melihat telemetri live & detail perangkat per area</p>
+            </div>
+          </div>
+          <div class="map-controls">
+            <button type="button" class="btn-chip active" id="btnZoomAll" onclick="zoomMap('ALL')">Semua (W3 & W5)</button>
+            <button type="button" class="btn-chip" id="btnZoomW3" onclick="zoomMap('W3')">Klaster W3 • Maluku (4)</button>
+            <button type="button" class="btn-chip" id="btnZoomW5" onclick="zoomMap('W5')">Klaster W5 • Flores/NTT (3)</button>
+            <span style="width:1px;height:20px;background:var(--border-subtle);margin:0 2px;"></span>
+            <button type="button" class="btn-chip active" id="btnStyleOsm" onclick="setMapStyle('osm')">🗺 Peta</button>
+            <button type="button" class="btn-chip" id="btnStyleSat" onclick="setMapStyle('satellite')">🛰 Satelit</button>
+          </div>
+        </div>
+
+        <div class="map-wrapper">
+          <div id="fleetMap" class="fleet-map"></div>
+          <div class="map-legend">
+            <span class="legend-item"><span class="l-dot online"></span> Online Normal</span>
+            <span class="legend-item"><span class="l-dot warning"></span> Peringatan / SOC Rendah</span>
+            <span class="legend-item"><span class="l-dot critical"></span> Fault / Alarm Kritis</span>
+            <span class="legend-item"><span class="l-dot offline"></span> Offline</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- FLEET OVERVIEW GRID (7 AREA CARDS) -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="panel-icon">🏭</span>
+            <div>
+              <h2>Monitoring 7 Area PLTS Hybrid</h2>
+              <p class="panel-sub">Ringkasan daya, baterai, beban warga, dan cuaca real-time dari seluruh situs terhubung</p>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="cluster-tabs">
+              <button type="button" class="btn-chip active" data-cluster="ALL" onclick="setClusterFilter('ALL', this)">Semua (7)</button>
+              <button type="button" class="btn-chip" data-cluster="W3" onclick="setClusterFilter('W3', this)">Klaster W3 (4)</button>
+              <button type="button" class="btn-chip" data-cluster="W5" onclick="setClusterFilter('W5', this)">Klaster W5 (3)</button>
+            </div>
+            <select id="statusFilter" class="select-filter" onchange="renderAreaCards()">
+              <option value="ALL">Semua Status</option>
+              <option value="ONLINE">Hanya Online</option>
+              <option value="OFFLINE">Hanya Offline</option>
+              <option value="ALERT">Ada Peringatan/Fault</option>
+            </select>
+            <input type="text" id="searchAreaInput" class="search-input" placeholder="Cari nama desa / ID..." oninput="renderAreaCards()" />
+          </div>
+        </div>
+
+        <div id="areasGrid" class="areas-grid">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="footer">
+    <span>Central Cloud RMS • SCADA PLTS Hybrid 3T (7 Area / 1.1 MWp)</span>
+    <span id="footerServerMeta">Protocol: MQTTS TLS (8883) / MQTT (1883) + SQLite History</span>
+  </footer>
+
+  <!-- ================= SLIDE-OVER AREA DETAIL DRAWER ================= -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeAreaDrawer()"></div>
+  <aside id="areaDrawer" class="area-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-badges">
+          <span class="badge-area-id" id="drawerAreaId">AREA-01</span>
+          <span class="badge-cluster" id="drawerCluster">KLASTER W3</span>
+          <span class="badge-state offline" id="drawerOnlineBadge">OFFLINE</span>
+        </div>
+        <h2 id="drawerAreaName">Desa Labobar</h2>
+        <p class="drawer-sub" id="drawerLocation">Kepulauan Tanimbar</p>
+      </div>
+      <button type="button" class="btn-close-drawer" onclick="closeAreaDrawer()">✕</button>
+    </div>
+
+    <div class="drawer-body" id="drawerBody">
+      <!-- Populated dynamically via /api/area/<id> -->
+    </div>
+  </aside>
+
+  <!-- Leaflet JS & Chart.js -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

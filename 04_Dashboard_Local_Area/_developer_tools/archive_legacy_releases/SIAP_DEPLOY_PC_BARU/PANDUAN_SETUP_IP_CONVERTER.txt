@@ -1,0 +1,102 @@
+================================================================================
+   PANDUAN SUPER MUDAH MEMASANG IP CONVERTER MODBUS RS485 KE 10.10.10.6
+             (Untuk Converter PUSR USR-TCP232-304 / Sejenis)
+================================================================================
+
+KENAPA CONVERTER INI HARUS DI-SETTING DULU?
+- Saat baru dibeli dari pabrik/toko, converter ini memiliki IP bawaan: 192.168.0.7.
+- Padahal, sistem SCADA PLTS kita menggunakan alamat 10.10.10.x:
+    * Komputer Dashboard : 10.10.10.2
+    * PLC Schneider M241 : 10.10.10.4
+    * Converter Modbus   : HARUS DIUBAH JADI 10.10.10.6 (Port: 502)
+- Langkah ini CUKUP DILAKUKAN 1 KALI SEUMUR HIDUP. Begitu diubah, alat akan 
+  mengingatnya selamanya meskipun listrik mati atau dicabut.
+
+Dokumen Word (.docx) yang sudah memiliki kotak tempat menaruh screenshot:
+==> "PANDUAN_SETUP_SCADA_PLTS_3T.docx"
+
+--------------------------------------------------------------------------------
+CARA 1: LEWAT BROWSER (CHROME / EDGE) - PALING PRAKTIS TANPA APLIKASI
+--------------------------------------------------------------------------------
+
+LANGKAH A: SAMBUNGKAN KABEL
+1. Colokkan kabel adaptor daya converter ke colokan listrik (Lampu Power nyala).
+2. Colokkan kabel LAN dari Converter langsung ke lubang LAN laptop/komputer Anda.
+
+LANGKAH B: UBAH SEMENTARA IP LAPTOP ANDA KE 192.168.0.200
+Agar laptop bisa "berbicara" dengan converter yang masih ber-IP pabrik:
+1. Di laptop Anda, klik tombol Start Windows -> ketik "ncpa.cpl" lalu tekan Enter.
+   (Akan terbuka jendela Network Connections).
+2. Klik kanan pada icon "Ethernet" -> pilih Properties.
+3. Klik 2x pada tulisan "Internet Protocol Version 4 (TCP/IPv4)".
+4. Pilih "Use the following IP address", lalu isi:
+   - IP address  : 192.168.0.200 (atau 192.168.0.100)
+   - Subnet mask : 255.255.255.0
+   - Gateway     : (Kosongkan)
+5. Klik OK, lalu klik OK lagi.
+
+LANGKAH C: BUKA HALAMAN PENGATURAN CONVERTER
+1. Buka browser (Google Chrome atau Microsoft Edge).
+2. Di kotak alamat website paling atas, ketik: http://192.168.0.7 lalu Enter.
+3. Jika muncul kotak login (username & password):
+   - Masukkan Username : admin
+   - Masukkan Password : admin  (atau kosongkan jika tidak ada password)
+   - Klik Login.
+
+LANGKAH D: GANTI IP MENJADI 10.10.10.6
+1. Cari menu di sebelah kiri bernama "IP Configuration" atau "Local IP Config".
+2. Ubah kolom isian berikut:
+   - IP Mode / Type : Static (bukan DHCP)
+   - IP Address     : 10.10.10.6     <-- (KETIK INI DENGAN TELITI)
+   - Subnet Mask    : 255.255.255.0
+   - Gateway        : 10.10.10.1     (atau biarkan kosong)
+3. Klik tombol "Save" atau "Apply".
+
+LANGKAH E: PERIKSA SETTINGAN SERIAL RS-485
+1. Cari menu di sebelah kiri bernama "Port" atau "Serial Port".
+2. Pastikan angka-angkanya seperti ini:
+   - Baud Rate : 9600
+   - Data Bits : 8
+   - Parity    : None
+   - Stop Bits : 1
+   - Mode Kerja: TCP Server (atau Modbus TCP / RTU over TCP)
+   - Port Lokal: 502
+3. Klik tombol "Save".
+
+LANGKAH F: RESTART CONVERTER
+1. Klik menu "Restart" atau "Reboot" di bagian bawah menu web.
+2. Tunggu 10 detik hingga converter selesai menyala ulang.
+3. SELESAI! Sekarang converter Anda sudah resmi memiliki IP 10.10.10.6 dan port 502.
+
+--------------------------------------------------------------------------------
+CARA 2: JIKA MENGGUNAKAN SOFTWARE BAWAAN USR (USR-TCP232-304 Config Tool)
+--------------------------------------------------------------------------------
+1. Buka software bawaan "USR-TCP232-304 Setup Software".
+2. Klik tombol "Search" di software. Converter Anda akan langsung terdeteksi.
+3. Klik nama converter yang muncul, lalu ubah angkanya di bagian kanan:
+   - IP: 10.10.10.6
+   - Mask: 255.255.255.0
+   - Baud Rate: 9600
+   - Port: 502
+   - Mode: TCP Server / Transparent
+4. Klik tombol "Write" atau "Save". Selesai!
+
+--------------------------------------------------------------------------------
+BAGAIMANA JIKA SAYA LUPA ATAU SALAH KETIK?
+--------------------------------------------------------------------------------
+Jangan khawatir! Di badan fisik kotak converter ada lubang kecil bertuliskan 
+"Reload" atau tombol "Reset".
+- Tusuk lubang tersebut menggunakan tusuk gigi / klip kertas selama 3 - 5 detik 
+  saat converter menyala.
+- Converter akan langsung kembali ke setelan pabrik (192.168.0.7).
+- Anda tinggal mengulangi CARA 1 dari awal!
+
+--------------------------------------------------------------------------------
+LANGKAH TERAKHIR SETELAH SELESAI:
+--------------------------------------------------------------------------------
+1. Cabut kabel LAN converter dari laptop Anda.
+2. Colokkan kabel LAN converter ke Switch Industri DIEWU TXI181.
+3. Colokkan juga kabel LAN PC Dashboard dan PLC Schneider ke Switch DIEWU tersebut.
+4. Di PC Dashboard, jalankan file "1_KLIK_MULAI_DASHBOARD.bat" (Run as Administrator).
+5. Sistem akan otomatis terhubung ke converter dan mulai membaca data Inverter Deye!
+================================================================================

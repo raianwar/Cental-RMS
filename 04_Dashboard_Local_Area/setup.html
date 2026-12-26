@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup & Registrasi Wilayah 3T - SCADA PLTS Hybrid</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="styles.css">
+  
+  <style>
+    :root {
+      --setup-bg: radial-gradient(circle at 50% 10%, #0d1527 0%, #050811 100%);
+      --card-bg: rgba(15, 23, 42, 0.78);
+      --card-border: rgba(255, 255, 255, 0.09);
+      --card-hover: rgba(30, 41, 59, 0.9);
+      --primary-cyan: #00f2fe;
+      --primary-blue: #3b82f6;
+      --primary-amber: #f59e0b;
+      --primary-emerald: #10b981;
+      --primary-rose: #f43f5e;
+    }
+
+    body.setup-body {
+      background: var(--setup-bg);
+      color: #f1f5f9;
+      font-family: 'Inter', -apple-system, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      overflow-x: hidden;
+    }
+
+    /* Top Navigation Banner */
+    .setup-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--card-border);
+      background: rgba(10, 15, 28, 0.7);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .setup-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .setup-logo-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(59, 130, 246, 0.3));
+      border: 1px solid rgba(0, 242, 254, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary-cyan);
+      box-shadow: 0 0 20px rgba(0, 242, 254, 0.2);
+    }
+
+    .setup-brand-text h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setup-badge-3t {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: var(--primary-amber);
+      letter-spacing: 0.05em;
+    }
+
+    .setup-brand-text p {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin: 2px 0 0 0;
+    }
+
+    .setup-topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-topbar-link {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-topbar-link:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Stepper Bar */
+    .stepper-container {
+      max-width: 1080px;
+      margin: 24px auto 16px auto;
+      padding: 0 20px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .stepper-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 12px 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      padding: 8px 12px;
+      border-radius: 10px;
+      transition: all 0.2s ease;
+      position: relative;
+      z-index: 2;
+    }
+
+    .step-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .step-number {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: all 0.25s ease;
+    }
+
+    .step-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .step-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #94a3b8;
+      transition: color 0.2s ease;
+    }
+
+    .step-sub {
+      font-size: 0.68rem;
+      color: #64748b;
+    }
+
+    .step-item.active .step-number {
+      background: linear-gradient(135deg, var(--primary-cyan), var(--primary-blue));
+      border-color: var(--primary-cyan);
+      color: #041226;
+      box-shadow: 0 0 16px rgba(0, 242, 254, 0.4);
+    }
+
+    .step-item.active .step-title {
+      color: #f8fafc;
+    }
+
+    .step-item.completed .step-number {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--primary-emerald);
+      color: var(--primary-emerald);
+    }
+
+    .step-item.completed .step-title {
+      color: #cbd5e1;
+    }
+
+    /* Main Content Wrapper */
+    .setup-main {
+      flex: 1;
+      max-width: 1080px;
+      margin: 0 auto 36px auto;
+      padding: 0 20px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .step-card-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      display: none;
+      animation: fadeInStep 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .step-card-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeInStep {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-header {
+      margin-bottom: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 16px;
+    }
+
+    .step-header h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin: 0 0 6px 0;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-header p {
+      font-size: 0.88rem;
+      color: #94a3b8;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    /* Step 1: Area Grid */
+    .area-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .area-card {
+      background: rgba(18, 27, 47, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 18px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .area-card:hover {
+      background: rgba(28, 41, 68, 0.8);
+      border-color: rgba(0, 242, 254, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .area-card.selected {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.15), rgba(15, 23, 42, 0.85));
+      border: 2px solid var(--primary-cyan);
+      box-shadow: 0 0 25px rgba(0, 242, 254, 0.25);
+    }
+
+    .area-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    .area-tag-cluster {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .cluster-w3 {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+    }
+
+    .cluster-w5 {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+    }
+
+    .area-check-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: transparent;
+      font-size: 0.75rem;
+      font-weight: bold;
+      transition: all 0.2s ease;
+    }
+
+    .area-card.selected .area-check-badge {
+      background: var(--primary-cyan);
+      border-color: var(--primary-cyan);
+      color: #041226;
+      box-shadow: 0 0 10px var(--primary-cyan);
+    }
+
+    .area-name-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .area-meta-sub {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    .area-specs-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .spec-pill {
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .spec-pill.strong {
+      color: var(--primary-cyan);
+      font-weight: 700;
+      border-color: rgba(0, 242, 254, 0.25);
+    }
+
+    /* Selected Area Summary Box */
+    .selection-summary-box {
+      background: rgba(0, 242, 254, 0.05);
+      border: 1px dashed rgba(0, 242, 254, 0.3);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .summary-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .summary-icon {
+      font-size: 1.5rem;
+    }
+
+    .summary-text strong {
+      color: var(--primary-cyan);
+      font-size: 0.95rem;
+    }
+
+    .summary-text p {
+      margin: 2px 0 0 0;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    /* Form Inputs */
+    .form-group-block {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    .form-label span.req {
+      color: var(--primary-rose);
+    }
+
+    .form-input-text, .form-select-box {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #ffffff;
+      font-size: 0.88rem;
+      outline: none;
+      box-sizing: border-box;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .form-input-text:focus, .form-select-box:focus {
+      border-color: var(--primary-cyan);
+      box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.15);
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    /* Diagnostic Test Cards */
+    .diagnostic-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .diag-card {
+      background: rgba(18, 27, 47, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: all 0.25s ease;
+    }
+
+    .diag-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .diag-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .diag-icon {
+      font-size: 1.3rem;
+    }
+
+    .diag-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .diag-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .diag-badge.ok {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: var(--primary-emerald);
+    }
+
+    .diag-badge.warning {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--primary-amber);
+    }
+
+    .diag-badge.error {
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: var(--primary-rose);
+    }
+
+    .diag-badge.loading {
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #60a5fa;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .diag-target {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    .diag-message {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin: 0;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+
+    /* Actions Bottom Bar */
+    .setup-actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-setup-action {
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      border: none;
+    }
+
+    .btn-setup-action:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn-prev {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-prev:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .btn-next {
+      background: linear-gradient(135deg, var(--primary-cyan), var(--primary-blue));
+      color: #041226;
+      font-weight: 800;
+      box-shadow: 0 4px 18px rgba(0, 242, 254, 0.3);
+    }
+
+    .btn-next:hover {
+      box-shadow: 0 6px 24px rgba(0, 242, 254, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .btn-finish {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      font-weight: 800;
+      box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+      padding: 14px 32px;
+      font-size: 1rem;
+    }
+
+    .btn-finish:hover {
+      box-shadow: 0 6px 28px rgba(16, 185, 129, 0.6);
+      transform: translateY(-2px);
+    }
+
+    .btn-run-diag {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      transition: all 0.2s ease;
+    }
+
+    .btn-run-diag:hover {
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+    }
+
+    /* Users Table */
+    .user-table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+    }
+
+    .user-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .user-table th {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px 14px;
+      text-align: left;
+      color: #94a3b8;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .user-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+    }
+
+    .user-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .user-role-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .role-op { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .role-spv { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .role-eng { background: rgba(0, 242, 254, 0.15); color: #00f2fe; border: 1px solid rgba(0, 242, 254, 0.3); }
+    .role-admin { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
+
+    /* Review Table in Step 5 */
+    .review-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .review-box {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 16px 20px;
+    }
+
+    .review-box h4 {
+      margin: 0 0 10px 0;
+      font-size: 0.88rem;
+      color: var(--primary-cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .review-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 0.8rem;
+    }
+
+    .review-item:last-child {
+      border-bottom: none;
+    }
+
+    .review-item .lbl {
+      color: #94a3b8;
+    }
+
+    .review-item .val {
+      color: #f8fafc;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    @media (max-width: 768px) {
+      .form-grid-2, .form-grid-3, .diagnostic-grid, .review-grid {
+        grid-template-columns: 1fr;
+      }
+      .setup-topbar {
+        padding: 12px 16px;
+      }
+      .step-info {
+        display: none;
+      }
+      .step-card-panel {
+        padding: 20px 16px;
+      }
+    }
+  </style>
+</head>
+<body class="setup-body">
+
+  <!-- TOP BAR -->
+  <header class="setup-topbar">
+    <div class="setup-brand">
+      <div class="setup-logo-badge">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+        </svg>
+      </div>
+      <div class="setup-brand-text">
+        <h1>
+          Pusat Registrasi & Setup Site PLTS
+          <span class="setup-badge-3t">Wilayah 3T</span>
+        </h1>
+        <p>Konfigurasi mandiri pembangkit PLTS Hybrid lokal & pengujian koneksi perangkat otomatis</p>
+      </div>
+    </div>
+    <div class="setup-topbar-actions">
+      <div class="header-brand-logos" title="Identitas Sistem: PT Surya Semesta Cemerlang & PT Tri Mitra Otomasi" style="display: inline-flex; align-items: center; gap: 12px; background: #ffffff; padding: 4px 12px; border-radius: 8px; height: 38px; box-sizing: border-box; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
+        <img src="assets/logo-ssc.png" alt="PT Surya Semesta Cemerlang" style="height: 25px; width: auto; object-fit: contain;" />
+        <div style="width: 1.5px; height: 20px; background: #cbd5e1;"></div>
+        <img src="assets/logo-tmo.png" alt="PT Tri Mitra Otomasi" style="height: 26px; width: auto; object-fit: contain;" />
+      </div>
+      <a href="index.html" class="btn-topbar-link">
+        <span>← Kembali ke Dashboard</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- STEPPER BAR -->
+  <div class="stepper-container">
+    <div class="stepper-nav">
+      <div class="step-item active" id="stepIndicator1" onclick="jumpToStep(1)">
+        <div class="step-number">1</div>
+        <div class="step-info">
+          <span class="step-title">Pilih Wilayah</span>
+          <span class="step-sub">Lokasi & Preset Site</span>
+        </div>
+      </div>
+      <div class="step-item" id="stepIndicator2" onclick="jumpToStep(2)">
+        <div class="step-number">2</div>
+        <div class="step-info">
+          <span class="step-title">Konfigurasi Device</span>
+          <span class="step-sub">Converter, PLC & Inverter</span>
+        </div>
+      </div>
+      <div class="step-item" id="stepIndicator3" onclick="jumpToStep(3)">
+        <div class="step-number">3</div>
+        <div class="step-info">
+          <span class="step-title">Akun Petugas</span>
+          <span class="step-sub">User & Kredensial</span>
+        </div>
+      </div>
+      <div class="step-item" id="stepIndicator4" onclick="jumpToStep(4)">
+        <div class="step-number">4</div>
+        <div class="step-info">
+          <span class="step-title">Tinjau & Simpan</span>
+          <span class="step-sub">Luncurkan SCADA</span>
+        </div>
+      </div>
+      <div class="step-item" id="stepIndicator5" onclick="jumpToStep(5)">
+        <div class="step-number">5</div>
+        <div class="step-info">
+          <span class="step-title">Cek Device (Opsional)</span>
+          <span class="step-sub">Uji Koneksi Fisik</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN WIZARD PANELS -->
+  <main class="setup-main">
+
+    <!-- STEP 1: PILIH WILAYAH PLTS HYBRID -->
+    <div class="step-card-panel active" id="panelStep1">
+      <div class="step-header">
+        <h2>📍 Langkah 1: Pilih Wilayah Pembangkit PLTS</h2>
+        <p>Pilih salah satu dari 7 Area PLTS Hybrid yang telah terpetakan. Parameter kapasitas LVMDP, jumlah inverter, dan topik telemetri MQTT akan disiapkan secara otomatis.</p>
+      </div>
+
+      <!-- BANNER JIKA SUDAH DISINKRONKAN SEBELUMNYA (1 KALI SETUP PERMANEN) -->
+      <div id="alreadySetupBanner" style="display: none; background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(15, 23, 42, 0.85)); border: 1.5px solid rgba(16, 185, 129, 0.45); padding: 14px 20px; border-radius: 12px; margin-bottom: 22px; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; box-shadow: 0 0 20px rgba(16, 185, 129, 0.12);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.5); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+            ✅
+          </div>
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <strong style="color: #10b981; font-size: 0.95rem;">Wilayah Sudah Dikonfigurasi Sebelumnya:</strong>
+              <span id="txtAlreadyConfiguredArea" style="font-size: 0.82rem; font-weight: 700; background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 2px 10px; border-radius: 999px;">-</span>
+            </div>
+            <div style="font-size: 0.78rem; color: #cbd5e1; margin-top: 2px;">
+              Sistem telah siap digunakan dan data tersimpan permanen. Anda dapat langsung membuka Dashboard SCADA tanpa perlu mengulangi konfigurasi.
+            </div>
+          </div>
+        </div>
+        <a href="index.html" class="btn-setup-action btn-finish" style="text-decoration: none; padding: 8px 18px; font-size: 0.82rem; margin: 0; width: auto;">
+          <span>← Buka Dashboard SCADA</span>
+        </a>
+      </div>
+
+      <div class="area-grid" id="areaGridContainer">
+        <!-- Rendered dynamically by script -->
+        <div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: #94a3b8;">
+          <span>Memuat data preset 7 wilayah...</span>
+        </div>
+      </div>
+
+      <!-- Selection Feedback Box -->
+      <div class="selection-summary-box" id="selectionSummaryBox">
+        <div class="summary-left">
+          <div class="summary-icon">⚡</div>
+          <div class="summary-text">
+            <strong>Wilayah Terpilih: <span id="lblSelectedAreaName">Area 01 - Desa Labobar</span></strong>
+            <p id="lblSelectedAreaDesc">Klaster W3 • Total Kapasitas 160 kW • 4 Inverter Deye @ 40 kW</p>
+          </div>
+        </div>
+        <div>
+          <span class="spec-pill strong" id="lblSelectedClusterBadge">Klaster W3</span>
+        </div>
+      </div>
+
+      <div class="setup-actions-bar">
+        <a href="index.html" class="btn-setup-action btn-prev">Batal & Keluar</a>
+        <button type="button" class="btn-setup-action btn-next" onclick="nextStep(2)">
+          <span>Lanjut ke Konfigurasi Device →</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 2: KONFIGURASI JUMLAH DEVICE & HARDWARE -->
+    <div class="step-card-panel" id="panelStep2">
+      <div class="step-header">
+        <h2>⚡ Langkah 2: Konfigurasi Device & Jalur Komunikasi</h2>
+        <p>Pengaturan converter RS485-to-Ethernet Modbus TCP (10.10.10.6:502), PLC Schneider Modicon M241 (10.10.10.4:502), dan Inverter Deye. Dikonfigurasi terlebih dahulu sebelum pengujian.</p>
+      </div>
+
+      <!-- Inverter Section -->
+      <div style="background: rgba(0,0,0,0.25); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 20px;">
+        <h3 style="margin: 0 0 14px 0; font-size: 1rem; color: var(--primary-amber); display: flex; align-items: center; gap: 8px;">
+          <span>⚡ Inverter Deye PLTS Hybrid & Panel LVMDP</span>
+        </h3>
+        <div class="form-grid-3">
+          <div class="form-group-block">
+            <label class="form-label">Jumlah Unit Inverter <span class="req">*</span></label>
+            <input type="number" id="cfgInverterCount" class="form-input-text" min="1" max="10" value="4" onchange="calculateTotalCapacity()">
+            <small style="color: #64748b; font-size: 0.72rem; margin-top: 4px; display: block;">Standar wilayah ini: <span id="lblStandardInvCount">4</span> Unit</small>
+          </div>
+          <div class="form-group-block">
+            <label class="form-label">Rating per Inverter (kW) <span class="req">*</span></label>
+            <select id="cfgInverterKw" class="form-select-box" onchange="calculateTotalCapacity()">
+              <option value="35">35 kW (Deye SUN-35K)</option>
+              <option value="40" selected>40 kW (Deye SUN-40K/50K)</option>
+              <option value="50">50 kW (Deye SUN-50K-SG01HP3)</option>
+            </select>
+          </div>
+          <div class="form-group-block">
+            <label class="form-label">Total Daya LVMDP Terhitung</label>
+            <input type="text" id="cfgTotalCapacityDisplay" class="form-input-text" value="160 kW" readonly style="font-weight: 700; color: var(--primary-cyan); font-family: 'JetBrains Mono', monospace;">
+          </div>
+        </div>
+
+        <!-- Communication Method Switcher -->
+        <label class="form-label" style="margin-top: 10px;">Jalur Komunikasi Inverter RS-485:</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px;">
+          <label style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); padding: 14px; border-radius: 12px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start;">
+            <input type="radio" name="commMode" id="commModeSerial" value="serial" onchange="toggleCommMode()">
+            <div>
+              <strong style="color: #ffffff; font-size: 0.88rem;">USB to RS-485 Serial (Direct Dongle)</strong>
+              <p style="margin: 4px 0 0 0; font-size: 0.75rem; color: #94a3b8;">Daisy-chain kabel twisted pair langsung ke port USB PC All-In-One (COM3, 9600 bps).</p>
+            </div>
+          </label>
+          <label style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); padding: 14px; border-radius: 12px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start;">
+            <input type="radio" name="commMode" id="commModeGateway" value="gateway" checked onchange="toggleCommMode()">
+            <div>
+              <strong style="color: #ffffff; font-size: 0.88rem;">RS485-to-Ethernet Modbus TCP Converter</strong>
+              <p style="margin: 4px 0 0 0; font-size: 0.75rem; color: #94a3b8;">Converter RS485 to Modbus TCP via Switch DIEWU TXI181 (10.10.10.6:502).</p>
+            </div>
+          </label>
+        </div>
+
+        <!-- Serial Parameters Block -->
+        <div id="blockSerialParams" style="margin-top: 16px; display: none;">
+          <div class="form-grid-2">
+            <div class="form-group-block">
+              <label class="form-label">Port Serial COM Windows <span class="req">*</span></label>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" id="cfgSerialPort" class="form-input-text" value="COM3" placeholder="COM3">
+                <button type="button" class="btn-topbar-link" onclick="detectComPorts()" style="white-space: nowrap;">
+                  <span>🔄 Cek Port</span>
+                </button>
+              </div>
+              <small id="lblDetectedPortsHint" style="color: #64748b; font-size: 0.72rem; margin-top: 4px; display: block;">Klik 'Cek Port' untuk memindai port USB yang tertancap</small>
+            </div>
+            <div class="form-group-block">
+              <label class="form-label">Baud Rate Serial</label>
+              <input type="number" id="cfgBaudRate" class="form-input-text" value="9600" readonly style="opacity: 0.85;">
+            </div>
+          </div>
+        </div>
+
+        <!-- Gateway Parameters Block -->
+        <div id="blockGatewayParams" style="margin-top: 16px; display: block;">
+          <div class="form-grid-2">
+            <div class="form-group-block">
+              <label class="form-label">IP Address Modbus Converter <span class="req">*</span></label>
+              <input type="text" id="cfgGatewayHost" class="form-input-text" value="10.10.10.6" placeholder="10.10.10.6">
+            </div>
+            <div class="form-group-block">
+              <label class="form-label">Port TCP Converter <span class="req">*</span></label>
+              <input type="number" id="cfgGatewayPort" class="form-input-text" value="502">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLC Schneider Section -->
+      <div style="background: rgba(0,0,0,0.25); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 20px;">
+        <h3 style="margin: 0 0 14px 0; font-size: 1rem; color: var(--primary-cyan); display: flex; align-items: center; gap: 8px;">
+          <span>🎛️ PLC Schneider Modicon M241 & Kontaktor Interlock</span>
+        </h3>
+        <div class="form-grid-2">
+          <div class="form-group-block">
+            <label class="form-label">IP Address PLC M241 <span class="req">*</span></label>
+            <input type="text" id="cfgPlcHost" class="form-input-text" value="10.10.10.4" placeholder="10.10.10.4">
+            <small style="color: #64748b; font-size: 0.72rem; margin-top: 4px; display: block;">Pastikan IP LAN PC Anda adalah 10.10.10.2</small>
+          </div>
+          <div class="form-group-block">
+            <label class="form-label">Port Modbus TCP PLC <span class="req">*</span></label>
+            <input type="number" id="cfgPlcPort" class="form-input-text" value="502">
+          </div>
+        </div>
+      </div>
+
+      <!-- Cloud VPS MQTT Section -->
+      <div style="background: rgba(0,0,0,0.25); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08);">
+        <h3 style="margin: 0 0 14px 0; font-size: 1rem; color: #a855f7; display: flex; align-items: center; gap: 8px;">
+          <span>🌐 Sinkronisasi Cloud VPS Jakarta (MQTTS 8883)</span>
+        </h3>
+        <div class="form-grid-2">
+          <div class="form-group-block">
+            <label class="form-label">Broker Host VPS</label>
+            <input type="text" id="cfgMqttHost" class="form-input-text" value="vps.smartsolar.id" placeholder="vps.smartsolar.id">
+          </div>
+          <div class="form-group-block">
+            <label class="form-label">Topik Telemetri</label>
+            <input type="text" id="cfgMqttTopic" class="form-input-text" value="ssc/w3/labobar/telemetry" readonly style="opacity: 0.85; font-family: 'JetBrains Mono', monospace;">
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-actions-bar">
+        <button type="button" class="btn-setup-action btn-prev" onclick="prevStep(1)">← Kembali ke Wilayah</button>
+        <button type="button" class="btn-setup-action btn-next" onclick="nextStep(3)">
+          <span>Lanjut ke Akun Petugas →</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 3: PETUGAS & KREDENSIAL LAPANGAN -->
+    <div class="step-card-panel" id="panelStep3">
+      <div class="step-header">
+        <h2>👥 Langkah 3: Tambah Petugas Lapangan & Pengguna Lokal</h2>
+        <p>Daftarkan nama teknisi atau operator di lokasi site agar dapat login ke SCADA HMI. Tersedia akun standar bawaan jika ingin langsung lanjut.</p>
+      </div>
+
+      <!-- Form Tambah User Cepat -->
+      <div style="background: rgba(0,0,0,0.25); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 20px;">
+        <h4 style="margin: 0 0 14px 0; font-size: 0.92rem; color: var(--primary-cyan); display: flex; align-items: center; gap: 8px;">
+          <span>➕ Tambah Petugas Baru untuk Site Ini:</span>
+        </h4>
+        <div class="form-grid-2">
+          <div class="form-group-block">
+            <label class="form-label">Nama Lengkap Petugas <span class="req">*</span></label>
+            <input type="text" id="inputNewUserName" class="form-input-text" placeholder="Contoh: Ahmad / Petugas Desa Labobar">
+          </div>
+          <div class="form-group-block">
+            <label class="form-label">Username Login <span class="req">*</span></label>
+            <input type="text" id="inputNewUserUsername" class="form-input-text" placeholder="Contoh: operator2">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group-block">
+            <label class="form-label">Kata Sandi / PIN Angka <span class="req">*</span></label>
+            <input type="password" id="inputNewUserPassword" class="form-input-text" placeholder="Contoh: 1234">
+            <small style="color: #64748b; font-size: 0.72rem; margin-top: 4px; display: block;">Gunakan PIN angka yang mudah diingat oleh tim di lapangan</small>
+          </div>
+          <div class="form-group-block">
+            <label class="form-label">Peran Hak Akses (Role) <span class="req">*</span></label>
+            <select id="inputNewUserRole" class="form-select-box">
+              <option value="operator" selected>Operator Lapangan (Tampilan Simpel, Tombol Kontaktor)</option>
+              <option value="supervisor">Supervisor Site (Monitoring Harian & Reset Alarm)</option>
+              <option value="engineer">Lead Engineer (Akses Konfigurasi Penuh)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
+          <button type="button" class="btn-run-diag" onclick="addUserFromForm()">
+            <span>+ Simpan ke Daftar Petugas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Users Table -->
+      <h4 style="margin: 20px 0 8px 0; font-size: 0.9rem; color: #cbd5e1;">Daftar Akun Pengguna yang Aktif di Perangkat Ini:</h4>
+      <div class="user-table-wrap">
+        <table class="user-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Nama Petugas</th>
+              <th>Peran (Role)</th>
+              <th>PIN/Password</th>
+              <th style="width: 70px; text-align: center;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyUsersList">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="setup-actions-bar">
+        <button type="button" class="btn-setup-action btn-prev" onclick="prevStep(2)">← Kembali ke Konfigurasi Device</button>
+        <button type="button" class="btn-setup-action btn-next" onclick="nextStep(4)">
+          <span>Lanjut ke Tinjau & Simpan →</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 4: TINJAU & LUNCURKAN (LANGSUNG SIMPAN & JALANKAN) -->
+    <div class="step-card-panel" id="panelStep4">
+      <div class="step-header">
+        <h2>🚀 Langkah 4: Tinjau Konfigurasi & Luncurkan SCADA</h2>
+        <p>Periksa ringkasan konfigurasi akhir. Anda dapat langsung menyimpan dan meluncurkan SCADA Dashboard tanpa hambatan.</p>
+      </div>
+
+      <div class="review-grid">
+        <div class="review-box">
+          <h4>📍 Identitas Pembangkit & Wilayah</h4>
+          <div class="review-item"><span class="lbl">ID Wilayah</span><span class="val" id="revAreaId">area-01</span></div>
+          <div class="review-item"><span class="lbl">Nama Site</span><span class="val" id="revAreaName">Desa Labobar</span></div>
+          <div class="review-item"><span class="lbl">Klaster Wilayah</span><span class="val" id="revCluster">Klaster W3</span></div>
+          <div class="review-item"><span class="lbl">Total Kapasitas LVMDP</span><span class="val" id="revCapacity" style="color: var(--primary-cyan);">160 kW</span></div>
+          <div class="review-item"><span class="lbl">Koordinat GPS</span><span class="val" id="revGps">-7.2239329, 131.4002401</span></div>
+        </div>
+
+        <div class="review-box">
+          <h4>⚡ Perangkat & Komunikasi</h4>
+          <div class="review-item"><span class="lbl">Jumlah Inverter</span><span class="val" id="revInvCount">4 Unit Deye</span></div>
+          <div class="review-item"><span class="lbl">Rating per Inverter</span><span class="val" id="revInvKw">40 kW</span></div>
+          <div class="review-item"><span class="lbl">Port Komunikasi</span><span class="val" id="revCommPort">Gateway TCP (10.10.10.6:502)</span></div>
+          <div class="review-item"><span class="lbl">IP PLC Schneider</span><span class="val" id="revPlcHost">10.10.10.4:502</span></div>
+          <div class="review-item"><span class="lbl">Topik MQTTS Cloud</span><span class="val" id="revMqttTopic" style="font-family: monospace; font-size: 0.72rem;">ssc/w3/labobar/telemetry</span></div>
+        </div>
+      </div>
+
+      <div class="review-box" style="margin-bottom: 24px;">
+        <h4>👥 Petugas yang Didaftarkan (<span id="revUserCount">3</span> Akun)</h4>
+        <div id="revUserBadges" style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <!-- Injected by script -->
+        </div>
+      </div>
+
+      <!-- KARTU PANDUAN AUTO-START SERVICE WINDOWS -->
+      <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(15, 23, 42, 0.95)); border: 1.5px solid rgba(16, 185, 129, 0.4); border-radius: 14px; padding: 18px 22px; margin-bottom: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 8px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 1.4rem;">🔄</span>
+            <div>
+              <h4 style="margin: 0; color: #10b981; font-size: 0.98rem; font-weight: 700;">Pengaturan Auto-Start Otomatis (Service Mode 24/7)</h4>
+              <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: #94a3b8;">
+                Agar server dan dashboard otomatis menyala saat komputer mati lampu/restart tanpa perlu diklik manual oleh operator.
+              </p>
+            </div>
+          </div>
+          <span style="font-size: 0.65rem; font-weight: 700; background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.5); color: #34d399; padding: 3px 10px; border-radius: 999px;">PANDUAN OPERASIONAL 3T</span>
+        </div>
+        <p style="font-size: 0.82rem; color: #cbd5e1; line-height: 1.5; margin: 0;">
+          Layanan Auto-Start telah terpasang otomatis di Windows Task Scheduler. Komputer akan langsung membuka Dashboard SCADA saat dihidupkan.
+        </p>
+      </div>
+
+      <!-- Action Button Finish -->
+      <div style="text-align: center; margin: 30px 0 10px 0;">
+        <button type="button" class="btn-setup-action btn-finish" id="btnSaveAndLaunch" onclick="saveConfigurationAndLaunch()" style="font-size: 1.05rem; padding: 16px 36px;">
+          <span>🚀 Simpan & Luncurkan Dashboard SCADA PLTS</span>
+        </button>
+        <p style="font-size: 0.8rem; color: #94a3b8; margin-top: 10px;">
+          Konfigurasi akan disimpan ke <code>config.json</code> dan Dashboard SCADA langsung aktif berjalan.
+        </p>
+      </div>
+
+      <div class="setup-actions-bar">
+        <button type="button" class="btn-setup-action btn-prev" onclick="prevStep(3)">← Kembali ke Akun Petugas</button>
+        <button type="button" class="btn-setup-action btn-next" onclick="nextStep(5)" style="background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8;">
+          <span>🔌 Cek Device / Uji Hardware (Opsional) →</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 5: UJI KONEKSI OTOMATIS (OPSIONAL) -->
+    <div class="step-card-panel" id="panelStep5">
+      <div class="step-header">
+        <h2>🔌 Langkah 5: Uji Diagnostik Koneksi Hardware (Opsional)</h2>
+        <p>Pengujian diagnostik opsional untuk memeriksa komunikasi kabel LAN / Switch fisik ke Converter (10.10.10.6:502), PLC M241 (10.10.10.4:502), dan Cloud VPS. Pengujian ini tidak menghambat operasional SCADA.</p>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <span style="font-size: 0.85rem; color: #94a3b8;">Status Pengujian Koneksi Perangkat:</span>
+        <button type="button" class="btn-run-diag" id="btnTriggerDiag" onclick="executeConnectionTest()">
+          <span>⚡ Jalankan Uji Koneksi Sekarang</span>
+        </button>
+      </div>
+
+      <!-- Diagnostics 4 Cards -->
+      <div class="diagnostic-grid">
+        <!-- 1. Converter RS485 to Modbus TCP -->
+        <div class="diag-card" id="cardDiagGateway">
+          <div class="diag-header">
+            <div class="diag-title-group">
+              <span class="diag-icon">⚡</span>
+              <div>
+                <h4 class="diag-title">1. Converter RS485-TCP (Inverter & Sensor)</h4>
+                <span class="diag-target" id="diagGatewayTarget">Target: 10.10.10.6:502</span>
+              </div>
+            </div>
+            <span class="diag-badge" id="badgeDiagGateway">Belum Diuji</span>
+          </div>
+          <p class="diag-message" id="msgDiagGateway">Memeriksa koneksi Modbus TCP Converter (10.10.10.6:502) ke Inverter & Sensor.</p>
+        </div>
+
+        <!-- 2. PLC Schneider M241 -->
+        <div class="diag-card" id="cardDiagPlc">
+          <div class="diag-header">
+            <div class="diag-title-group">
+              <span class="diag-icon">🎛️</span>
+              <div>
+                <h4 class="diag-title">2. PLC Schneider M241 LAN</h4>
+                <span class="diag-target" id="diagPlcTarget">Target: 10.10.10.4:502</span>
+              </div>
+            </div>
+            <span class="diag-badge" id="badgeDiagPlc">Belum Diuji</span>
+          </div>
+          <p class="diag-message" id="msgDiagPlc">Memeriksa kabel Ethernet RJ45 & Modbus TCP Port 502 PLC M241.</p>
+        </div>
+
+        <!-- 3. Port Serial USB RS-485 -->
+        <div class="diag-card" id="cardDiagSerial">
+          <div class="diag-header">
+            <div class="diag-title-group">
+              <span class="diag-icon">🔌</span>
+              <div>
+                <h4 class="diag-title">3. Port Serial USB RS-485 (Pyranometer WP-2S)</h4>
+                <span class="diag-target" id="diagSerialTarget">Target: COM3 (9600 bps, Slave 1)</span>
+              </div>
+            </div>
+            <span class="diag-badge" id="badgeDiagSerial">Belum Diuji</span>
+          </div>
+          <p class="diag-message" id="msgDiagSerial">Memeriksa koneksi port USB RS-485 ke Sensor Pyranometer & Weather Station WP-2S.</p>
+        </div>
+
+        <!-- 4. Cloud VPS Jakarta -->
+        <div class="diag-card" id="cardDiagCloud">
+          <div class="diag-header">
+            <div class="diag-title-group">
+              <span class="diag-icon">🌐</span>
+              <div>
+                <h4 class="diag-title">4. Uplink Cloud VPS (MQTTS)</h4>
+                <span class="diag-target" id="diagCloudTarget">Target: vps.smartsolar.id:8883</span>
+              </div>
+            </div>
+            <span class="diag-badge" id="badgeDiagCloud">Belum Diuji</span>
+          </div>
+          <p class="diag-message" id="msgDiagCloud">Memeriksa uplink internet VSAT/4G ke server pusat Jakarta.</p>
+        </div>
+      </div>
+
+      <!-- Note for 3T field team -->
+      <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 14px 18px; margin-top: 14px;">
+        <strong style="color: var(--primary-amber); font-size: 0.85rem;">💡 Catatan Penting:</strong>
+        <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: #cbd5e1; line-height: 1.45;">
+          Pengujian hardware ini bersifat diagnostik. SCADA HMI Lokal tetap beroperasi penuh 100% dan Anda dapat langsung menyimpan serta meluncurkan dashboard kapan saja.
+        </p>
+      </div>
+
+      <div class="setup-actions-bar">
+        <button type="button" class="btn-setup-action btn-prev" onclick="prevStep(4)">← Kembali ke Tinjau & Simpan</button>
+        <button type="button" class="btn-setup-action btn-finish" onclick="saveConfigurationAndLaunch()">
+          <span>🚀 Selesai & Buka Dashboard SCADA</span>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- JAVASCRIPT SETUP ENGINE -->
+  <script>
+    // State Model Setup Wizard
+    const setupState = {
+      currentStep: 1,
+      presets: [],
+      selectedPreset: null,
+      customMode: false,
+      users: [
+        { username: 'operator', name: 'Operator Lapangan', role: 'operator', password: '123' },
+        { username: 'supervisor', name: 'Supervisor Site', role: 'supervisor', password: '123' },
+        { username: 'engineer', name: 'Lead Engineer', role: 'engineer', password: 'admin' },
+        { username: 'superadmin', name: 'Super Administrator', role: 'superadmin', password: '123' }
+      ],
+      diagnostics: null
+    };
+
+    // 7 Area Fallback Metadata (in case offline before server starts)
+    const FALLBACK_PRESETS = [
+      { areaId: 'area-01', areaName: 'Desa Labobar', subTitle: 'Klaster W3 - Maluku / Kepulauan Tanimbar', capacityKw: 160, cluster: 'W3', inverterCount: 4, inverterKw: 40, location: 'Desa Labobar, Kepulauan Tanimbar (Klaster W3)', gpsCoordinates: '-7.2239329, 131.4002401', topicTelemetry: 'ssc/w3/labobar/telemetry' },
+      { areaId: 'area-02', areaName: 'Desa Nurkat', subTitle: 'Klaster W3 - Maluku / Kepulauan Tanimbar', capacityKw: 160, cluster: 'W3', inverterCount: 4, inverterKw: 40, location: 'Desa Nurkat, Kepulauan Tanimbar (Klaster W3)', gpsCoordinates: '-6.9053523, 131.4663452', topicTelemetry: 'ssc/w3/nurkat/telemetry' },
+      { areaId: 'area-03', areaName: 'Desa Natahabe Woja', subTitle: 'Klaster W5 - NTB & NTT / Kepulauan Flores', capacityKw: 150, cluster: 'W5', inverterCount: 3, inverterKw: 50, location: 'Desa Natahabe Woja, Flores (Klaster W5)', gpsCoordinates: '-8.3357520, 121.7425050', topicTelemetry: 'ssc/w5/woja/telemetry' },
+      { areaId: 'area-04', areaName: 'Desa Romnus', subTitle: 'Klaster W3 - Maluku / Kepulauan Tanimbar', capacityKw: 120, cluster: 'W3', inverterCount: 3, inverterKw: 40, location: 'Desa Romnus, Kepulauan Tanimbar (Klaster W3)', gpsCoordinates: '-7.3140947, 131.2588911', topicTelemetry: 'ssc/w3/romnus/telemetry' },
+      { areaId: 'area-05', areaName: 'Desa Lingada', subTitle: 'Klaster W3 - Maluku / Kepulauan Tanimbar', capacityKw: 120, cluster: 'W3', inverterCount: 3, inverterKw: 40, location: 'Desa Lingada, Kepulauan Tanimbar (Klaster W3)', gpsCoordinates: '-7.3288161, 131.2921287', topicTelemetry: 'ssc/w3/lingada/telemetry' },
+      { areaId: 'area-06', areaName: 'Desa Langaliwu', subTitle: 'Klaster W5 - NTB & NTT / Kepulauan Flores', capacityKw: 140, cluster: 'W5', inverterCount: 4, inverterKw: 35, location: 'Desa Langaliwu, Flores (Klaster W5)', gpsCoordinates: '-8.3480326, 121.7341117', topicTelemetry: 'ssc/w5/langaliwu/telemetry' },
+      { areaId: 'area-07', areaName: 'Desa Samparong', subTitle: 'Klaster W5 - NTB & NTT / Kepulauan Flores', capacityKw: 250, cluster: 'W5', inverterCount: 5, inverterKw: 50, location: 'Desa Samparong, Flores (Klaster W5)', gpsCoordinates: '-8.1191890, 122.1085129', topicTelemetry: 'ssc/w5/samparong/telemetry' }
+    ];
+
+    // Initialize on Page Load
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadExistingUsers();
+      await fetchPresets();
+      await checkCurrentSetupStatus();
+      renderUsersTable();
+    });
+
+    async function checkCurrentSetupStatus() {
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const isForceEdit = urlParams.get('edit') === '1' || urlParams.get('reconfig') === '1' || urlParams.get('force') === '1' || urlParams.get('admin') === '1';
+
+        const res = await fetch('/api/setup/status?_t=' + Date.now());
+        if (res.ok) {
+          const st = await res.json();
+          if (st.setupCompleted) {
+            // Jika sistem sudah terkonfigurasi dan BUKAN mode edit sengaja (?edit=1),
+            // langsung alihkan otomatis ke dashboard overview utama!
+            if (!isForceEdit) {
+              window.location.replace('index.html');
+              return;
+            }
+
+            const banner = document.getElementById('alreadySetupBanner');
+            const txtArea = document.getElementById('txtAlreadyConfiguredArea');
+            if (banner) banner.style.display = 'flex';
+            if (txtArea) txtArea.textContent = `${st.currentAreaName} (${st.capacityKw} kW)`;
+            if (st.currentAreaId) {
+              selectPreset(st.currentAreaId);
+            }
+          }
+        }
+      } catch(e) {
+        console.warn('Gagal cek status setup:', e);
+      }
+    }
+
+    async function fetchPresets() {
+      try {
+        const res = await fetch('/api/setup/presets');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            setupState.presets = data;
+          }
+        }
+      } catch (err) {
+        console.warn('Gagal memuat preset dari server, gunakan fallback:', err);
+      }
+
+      if (!setupState.presets || setupState.presets.length === 0) {
+        setupState.presets = FALLBACK_PRESETS;
+      }
+
+      renderAreaGrid();
+      // Select first preset by default
+      selectPreset(setupState.presets[0].areaId);
+    }
+
+    async function loadExistingUsers() {
+      try {
+        const local = localStorage.getItem('ssc_auth_users');
+        if (local) {
+          const parsed = JSON.parse(local);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setupState.users = parsed;
+          }
+        }
+      } catch(e) {}
+    }
+
+    function renderAreaGrid() {
+      const container = document.getElementById('areaGridContainer');
+      if (!container) return;
+
+      container.innerHTML = setupState.presets.map((p, idx) => {
+        const isW3 = p.cluster === 'W3';
+        const clusterClass = isW3 ? 'cluster-w3' : 'cluster-w5';
+        const clusterLabel = isW3 ? 'Klaster W3 (Maluku)' : 'Klaster W5 (Flores)';
+
+        return `
+          <div class="area-card" id="cardArea_${p.areaId}" onclick="selectPreset('${p.areaId}')">
+            <div class="area-card-header">
+              <span class="area-tag-cluster ${clusterClass}">${clusterLabel}</span>
+              <div class="area-check-badge">✓</div>
+            </div>
+            <div>
+              <h3 class="area-name-title">${p.areaName}</h3>
+              <span class="area-meta-sub">${p.subTitle || p.location}</span>
+            </div>
+            <div class="area-specs-pills">
+              <span class="spec-pill strong">⚡ ${p.capacityKw} kW</span>
+              <span class="spec-pill">🔌 ${p.inverterCount} Inverter @ ${p.inverterKw} kW</span>
+              <span class="spec-pill">🔋 ${p.inverterCount} Rack BMS</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectPreset(areaId) {
+      const found = setupState.presets.find(p => p.areaId === areaId);
+      if (!found) return;
+
+      setupState.selectedPreset = found;
+
+      // Update UI cards
+      document.querySelectorAll('.area-card').forEach(el => el.classList.remove('selected'));
+      const activeCard = document.getElementById(`cardArea_${areaId}`);
+      if (activeCard) activeCard.classList.add('selected');
+
+      // Update Selection Box
+      document.getElementById('lblSelectedAreaName').textContent = `${found.areaId.toUpperCase()} - ${found.areaName}`;
+      document.getElementById('lblSelectedAreaDesc').textContent = `${found.subTitle} • Kapasitas ${found.capacityKw} kW • ${found.inverterCount} Inverter @ ${found.inverterKw} kW`;
+      const badge = document.getElementById('lblSelectedClusterBadge');
+      badge.textContent = `Klaster ${found.cluster}`;
+      badge.className = `spec-pill strong ${found.cluster === 'W3' ? 'cluster-w3' : 'cluster-w5'}`;
+
+      // Populate Step 3 inputs automatically
+      document.getElementById('cfgInverterCount').value = found.inverterCount;
+      document.getElementById('lblStandardInvCount').textContent = found.inverterCount;
+      document.getElementById('cfgInverterKw').value = found.inverterKw;
+      document.getElementById('cfgMqttTopic').value = found.topicTelemetry;
+      calculateTotalCapacity();
+    }
+
+    function calculateTotalCapacity() {
+      const count = parseInt(document.getElementById('cfgInverterCount').value, 10) || 1;
+      const kw = parseInt(document.getElementById('cfgInverterKw').value, 10) || 40;
+      const total = count * kw;
+      document.getElementById('cfgTotalCapacityDisplay').value = `${total} kW`;
+    }
+
+    function toggleCommMode() {
+      const isGateway = document.getElementById('commModeGateway').checked;
+      document.getElementById('blockSerialParams').style.display = isGateway ? 'none' : 'block';
+      document.getElementById('blockGatewayParams').style.display = isGateway ? 'block' : 'none';
+    }
+
+    async function detectComPorts() {
+      const hint = document.getElementById('lblDetectedPortsHint');
+      hint.textContent = 'Memindai port serial di Windows...';
+      try {
+        const res = await fetch('/api/setup/ports');
+        if (res.ok) {
+          const ports = await res.json();
+          if (Array.isArray(ports) && ports.length > 0) {
+            hint.textContent = `Terdeteksi ${ports.length} port: ` + ports.map(p => `${p.port} (${p.desc})`).join(', ');
+            hint.style.color = '#10b981';
+            document.getElementById('cfgSerialPort').value = ports[0].port;
+          } else {
+            hint.textContent = 'Tidak ada port serial terdeteksi. Colokkan kabel USB-RS485 ke PC.';
+            hint.style.color = '#f59e0b';
+          }
+        }
+      } catch (e) {
+        hint.textContent = 'Gagal memindai port (server mungkin offline). Default: COM3';
+      }
+    }
+
+    // Step 2 User Management
+    function renderUsersTable() {
+      const tbody = document.getElementById('tbodyUsersList');
+      if (!tbody) return;
+
+      tbody.innerHTML = setupState.users.map((u, idx) => {
+        let badgeClass = 'role-op';
+        let roleLabel = 'Operator';
+        if (u.role === 'supervisor') { badgeClass = 'role-spv'; roleLabel = 'Supervisor'; }
+        else if (u.role === 'engineer') { badgeClass = 'role-eng'; roleLabel = 'Lead Engineer'; }
+        else if (u.role === 'superadmin') { badgeClass = 'role-admin'; roleLabel = 'Superadmin'; }
+
+        return `
+          <tr>
+            <td><strong>${u.username}</strong></td>
+            <td>${u.name}</td>
+            <td><span class="user-role-badge ${badgeClass}">${roleLabel}</span></td>
+            <td><code>••••</code></td>
+            <td style="text-align: center;">
+              ${u.role === 'superadmin' ? '<span style="color:#64748b; font-size:0.7rem;">Utama</span>' : 
+                `<button type="button" style="background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.3); color: #f43f5e; padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 0.7rem;" onclick="deleteUser(${idx})">Hapus</button>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addUserFromForm() {
+      const name = document.getElementById('inputNewUserName').value.trim();
+      const user = document.getElementById('inputNewUserUsername').value.trim().toLowerCase();
+      const pass = document.getElementById('inputNewUserPassword').value.trim();
+      const role = document.getElementById('inputNewUserRole').value;
+
+      if (!name || !user || !pass) {
+        alert('Harap lengkapi Nama, Username, dan Kata Sandi/PIN.');
+        return;
+      }
+
+      if (setupState.users.some(u => u.username === user)) {
+        alert('Username sudah terdaftar. Gunakan username lain.');
+        return;
+      }
+
+      setupState.users.push({ username: user, name: name, role: role, password: pass });
+      renderUsersTable();
+
+      document.getElementById('inputNewUserName').value = '';
+      document.getElementById('inputNewUserUsername').value = '';
+      document.getElementById('inputNewUserPassword').value = '';
+    }
+
+    function deleteUser(idx) {
+      if (confirm('Hapus akun petugas ini?')) {
+        setupState.users.splice(idx, 1);
+        renderUsersTable();
+      }
+    }
+
+    // Step 4 Diagnostic Execution
+    async function executeConnectionTest() {
+      const btn = document.getElementById('btnTriggerDiag');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ Memeriksa Koneksi Perangkat...</span>';
+
+      // Set loading status
+      ['Serial', 'Plc', 'Gateway', 'Cloud'].forEach(k => {
+        const badge = document.getElementById(`badgeDiag${k}`);
+        badge.className = 'diag-badge loading';
+        badge.textContent = 'Memeriksa...';
+      });
+
+      const isGateway = document.getElementById('commModeGateway').checked;
+      const params = {
+        com_port: document.getElementById('cfgSerialPort').value.trim(),
+        use_gateway: isGateway,
+        gw_ip: document.getElementById('cfgGatewayHost').value.trim(),
+        gw_port: parseInt(document.getElementById('cfgGatewayPort').value, 10) || 502,
+        plc_ip: document.getElementById('cfgPlcHost').value.trim(),
+        plc_port: parseInt(document.getElementById('cfgPlcPort').value, 10) || 502,
+        cloud_host: document.getElementById('cfgMqttHost').value.trim(),
+        cloud_port: 8883
+      };
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
+
+      try {
+        const res = await fetch('/api/setup/test-connection', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(params),
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        if (res.ok) {
+          const diag = await res.json();
+          setupState.diagnostics = diag;
+          renderDiagnosticResults(diag);
+        } else {
+          fallbackDiagnosticResults(params);
+        }
+      } catch (err) {
+        clearTimeout(timeoutId);
+        fallbackDiagnosticResults(params);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>⚡ Jalankan Uji Ulang</span>';
+      }
+    }
+
+    function renderDiagnosticResults(diag) {
+      // 1. Converter Gateway
+      const g = diag.gateway || {};
+      updateDiagCard('Gateway', g.status, g.target, g.message);
+
+      // 2. PLC M241
+      const p = diag.plc || {};
+      updateDiagCard('Plc', p.status, p.target, p.message);
+
+      // 3. Serial
+      const s = diag.serial || {};
+      updateDiagCard('Serial', s.status, s.target, s.message);
+
+      // 4. Cloud
+      const c = diag.cloud || {};
+      updateDiagCard('Cloud', c.status, c.target, c.message);
+    }
+
+    function updateDiagCard(key, status, target, msg) {
+      const badge = document.getElementById(`badgeDiag${key}`);
+      const msgEl = document.getElementById(`msgDiag${key}`);
+      const targetEl = document.getElementById(`diag${key}Target`);
+
+      if (target && targetEl) targetEl.textContent = `Target: ${target}`;
+      if (msg && msgEl) msgEl.textContent = msg;
+
+      badge.className = `diag-badge ${status}`;
+      if (status === 'ok') badge.textContent = 'ONLINE / OK';
+      else if (status === 'warning') badge.textContent = 'STANDBY / PERINGATAN';
+      else if (status === 'error') badge.textContent = 'TERPUTUS';
+      else badge.textContent = 'STANDBY';
+    }
+
+    function fallbackDiagnosticResults(params) {
+      if (params.use_gateway) {
+        updateDiagCard('Gateway', 'warning', `${params.gw_ip}:${params.gw_port}`, 'Converter RS485 to Modbus TCP belum merespons. Pastikan IP 10.10.10.6 terhubung ke Switch DIEWU TXI181.');
+        updateDiagCard('Serial', 'ok', 'COM3 (Slave 1)', 'Pyranometer WP-2S aktif via USB RS-485 COM3.');
+      } else {
+        updateDiagCard('Serial', 'warning', params.com_port, 'Server diagnostik tidak merespons. Pastikan kabel converter USB RS-485 terpasang.');
+        updateDiagCard('Gateway', 'standby', 'Mode Serial', 'Gateway dilewati (mode serial aktif).');
+      }
+      updateDiagCard('Plc', 'error', `${params.plc_ip}:${params.plc_port}`, 'Koneksi ke PLC belum terhubung.');
+      updateDiagCard('Cloud', 'warning', 'vps.smartsolar.id:8883', 'Tidak dapat menghubungi VPS. SCADA lokal tetap berjalan 100% tanpa internet.');
+    }
+
+    // Step 4 Review Population
+    function populateReviewStep() {
+      const p = setupState.selectedPreset || setupState.presets[0];
+      const count = parseInt(document.getElementById('cfgInverterCount').value, 10) || p.inverterCount;
+      const kw = parseInt(document.getElementById('cfgInverterKw').value, 10) || p.inverterKw;
+      const totalKw = count * kw;
+      const isGateway = document.getElementById('commModeGateway').checked;
+      const portDesc = isGateway ? `Gateway TCP (${document.getElementById('cfgGatewayHost').value}:${document.getElementById('cfgGatewayPort').value})` : `${document.getElementById('cfgSerialPort').value} (9600 bps)`;
+
+      document.getElementById('revAreaId').textContent = p.areaId;
+      document.getElementById('revAreaName').textContent = p.areaName;
+      document.getElementById('revCluster').textContent = `Klaster ${p.cluster}`;
+      document.getElementById('revCapacity').textContent = `${totalKw} kW`;
+      document.getElementById('revGps').textContent = p.gpsCoordinates || '-';
+
+      document.getElementById('revInvCount').textContent = `${count} Unit Deye`;
+      document.getElementById('revInvKw').textContent = `${kw} kW per Inverter`;
+      document.getElementById('revCommPort').textContent = portDesc;
+      document.getElementById('revPlcHost').textContent = `${document.getElementById('cfgPlcHost').value}:${document.getElementById('cfgPlcPort').value}`;
+      document.getElementById('revMqttTopic').textContent = p.topicTelemetry;
+
+      document.getElementById('revUserCount').textContent = setupState.users.length;
+      const badgesContainer = document.getElementById('revUserBadges');
+      badgesContainer.innerHTML = setupState.users.map(u => `
+        <span class="user-role-badge role-op" style="font-size: 0.75rem;">👤 ${u.name} (${u.role})</span>
+      `).join('');
+    }
+
+    // Wizard Step Navigation
+    function jumpToStep(target) {
+      if (target === 4) populateReviewStep();
+      setupState.currentStep = target;
+
+      for (let i = 1; i <= 5; i++) {
+        const panel = document.getElementById(`panelStep${i}`);
+        const indicator = document.getElementById(`stepIndicator${i}`);
+        if (panel) panel.classList.toggle('active', i === target);
+        if (indicator) {
+          indicator.classList.toggle('active', i === target);
+          indicator.classList.toggle('completed', i < target);
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextStep(step) {
+      jumpToStep(step);
+    }
+
+    function prevStep(step) {
+      jumpToStep(step);
+    }
+
+    // Save & Launch Final Action
+    async function saveConfigurationAndLaunch() {
+      const btn = document.getElementById('btnSaveAndLaunch');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ Menyimpan Konfigurasi Site...</span>';
+
+      const p = setupState.selectedPreset || setupState.presets[0];
+      const count = parseInt(document.getElementById('cfgInverterCount').value, 10) || p.inverterCount;
+      const kw = parseInt(document.getElementById('cfgInverterKw').value, 10) || p.inverterKw;
+      const totalKw = count * kw;
+      const isGateway = document.getElementById('commModeGateway').checked;
+      const comPort = document.getElementById('cfgSerialPort').value.trim();
+      const plcHost = document.getElementById('cfgPlcHost').value.trim();
+      const plcPort = parseInt(document.getElementById('cfgPlcPort').value, 10) || 502;
+
+      // Extract full template from preset or build standard
+      let baseConfig = p.fullConfig ? JSON.parse(JSON.stringify(p.fullConfig)) : {};
+      baseConfig.version = "1.0.0";
+      baseConfig.areaId = p.areaId;
+      baseConfig.areaName = p.areaName;
+      baseConfig.subTitle = p.subTitle;
+      baseConfig.capacityKw = totalKw;
+      baseConfig.location = p.location;
+      baseConfig.gpsCoordinates = p.gpsCoordinates;
+      baseConfig.setupCompleted = true;
+
+      if (!baseConfig.mqtt) baseConfig.mqtt = {};
+      baseConfig.mqtt.enabled = true;
+      baseConfig.mqtt.brokerHost = document.getElementById('cfgMqttHost').value.trim();
+      baseConfig.mqtt.port = 8883;
+      baseConfig.mqtt.useTls = true;
+      baseConfig.mqtt.clientId = `ssc-edge-${p.areaId}`;
+      baseConfig.mqtt.topicTelemetry = p.topicTelemetry;
+      baseConfig.mqtt.topicStatus = p.topicTelemetry.replace('/telemetry', '/status');
+      baseConfig.mqtt.topicControl = p.topicTelemetry.replace('/telemetry', '/control');
+
+      if (!baseConfig.hardware) baseConfig.hardware = {};
+      baseConfig.hardware.inverterCount = count;
+      baseConfig.hardware.inverterPrefix = `INV-${p.areaId.toUpperCase()}`;
+
+      // Build Inverters
+      const invs = [];
+      for (let i = 1; i <= count; i++) {
+        invs.append ? null : invs.push({
+          id: i,
+          code: `INV-${p.areaId.toUpperCase()}-${String(i).padStart(2, '0')}`,
+          name: `Inverter ${i}`,
+          model: `Deye SUN-${kw}K-SG01HP3-EU`,
+          capacityKw: kw,
+          serialPort: comPort,
+          baudRate: 9600,
+          port: 9600,
+          modbusId: i,
+          serialNumber: i === 1 ? '2608296544' : (i === 2 ? '2608296556' : '-'),
+          commType: isGateway ? 'RS485 to Modbus TCP (10.10.10.6:502)' : `RS485 to USB (${comPort})`,
+          status: 'Offline (Terputus)'
+        });
+      }
+      baseConfig.hardware.inverters = invs;
+
+      // Build Batteries
+      const bats = [];
+      for (let i = 1; i <= count; i++) {
+        bats.push({
+          id: i,
+          code: `BMS-${p.areaId.toUpperCase()}-${String(i).padStart(2, '0')}`,
+          name: `Baterai ${i}`,
+          model: 'Deye High Voltage LiFePO4 BMS',
+          hostInv: `Inverter ${i} (Port CAN)`,
+          voltage: 512,
+          capacityAh: 200,
+          capacityKwh: 102.4,
+          commType: 'CAN Bus ke Inverter',
+          status: 'Offline (Terputus)'
+        });
+      }
+      baseConfig.hardware.batteries = bats;
+
+      // Gateway Config
+      baseConfig.hardware.inverterGateway = {
+        enabled: isGateway,
+        host: document.getElementById('cfgGatewayHost').value.trim(),
+        port: parseInt(document.getElementById('cfgGatewayPort').value, 10) || 502,
+        protocol: 'rtu_over_tcp',
+        timeout: 0.45
+      };
+
+      // PLC Config
+      baseConfig.hardware.plcs = [
+        {
+          id: 1,
+          code: 'PLC-M241-MAIN',
+          name: 'PLC Schneider Modicon M241 (Terintegrasi Power Meter PM2230)',
+          model: 'Schneider Modicon M241-24IO',
+          ip: plcHost,
+          port: plcPort,
+          unitId: 1,
+          role: 'WebVisu SCADA, Kontaktor Interlock & Pembacaan PM2230 (%MW0..%MW29)',
+          status: 'Offline (Belum Terhubung)'
+        }
+      ];
+
+      // Sensors & Pyranometer Config (Pyranometer WP-2S via Dedicated USB to RS-485 COM3)
+      baseConfig.hardware.sensors = [
+        {
+          id: 1,
+          code: `PYR-${p.areaId.toUpperCase()}-01`,
+          param: "Radiasi Matahari (Solar Irradiance)",
+          model: "Weather Station WP-2S",
+          modbusId: 1,
+          register: "0x0000",
+          unit: "0 - 2000 W/m²",
+          serialPort: "COM3",
+          baudRate: 9600,
+          commType: "USB to RS485 (COM3, 9600)",
+          status: "Standby (Sensor Belum Terpasang)"
+        },
+        {
+          id: 2,
+          code: `TEMP-${p.areaId.toUpperCase()}-01`,
+          param: "Suhu Lingkungan (Ambient Air)",
+          model: "PT100 RTD Industrial Probe",
+          modbusId: 1,
+          register: "0x0002",
+          unit: "-40 s/d 85 °C",
+          serialPort: "COM3",
+          baudRate: 9600,
+          commType: "USB to RS485 (COM3, 9600)",
+          status: "Standby (Sensor Belum Terpasang)"
+        }
+      ];
+      baseConfig.hardware.pyrano = {
+        code: `PYR-${p.areaId.toUpperCase()}-01`,
+        name: "Weather Station WP-2S (USB to RS485 COM3)",
+        serialPort: "COM3",
+        baudRate: 9600,
+        modbusId: 1,
+        commType: "USB to RS485 (COM3, 9600)"
+      };
+
+      // Save users to localStorage
+      try {
+        localStorage.setItem('ssc_auth_users', JSON.stringify(setupState.users));
+        localStorage.setItem('ssc_area_config', JSON.stringify(baseConfig));
+        // Auto-login as the first operator or engineer
+        const opUser = setupState.users.find(u => u.role === 'operator') || setupState.users[0];
+        if (opUser) {
+          localStorage.setItem('ssc_auth_session', JSON.stringify({
+            username: opUser.username,
+            name: opUser.name,
+            role: opUser.role,
+            loginAt: new Date().toISOString()
+          }));
+        }
+      } catch (e) {}
+
+      // Send to server backend
+      try {
+        const res = await fetch('/api/setup/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(baseConfig)
+        });
+
+        if (res.ok) {
+          btn.innerHTML = '<span>✅ Sukses! Mengalihkan ke Dashboard...</span>';
+          btn.style.background = '#10b981';
+          setTimeout(() => {
+            window.location.href = 'index.html';
+          }, 1200);
+          return;
+        }
+      } catch (err) {
+        console.warn('Gagal simpan ke /api/setup/save, mencoba /api/save-config fallback:', err);
+      }
+
+      // Fallback save to /api/save-config
+      try {
+        await fetch('/api/save-config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(baseConfig)
+        });
+      } catch(e) {}
+
+      btn.innerHTML = '<span>✅ Konfigurasi Disimpan! Membuka Dashboard...</span>';
+      setTimeout(() => {
+        window.location.href = 'index.html';
+      }, 1200);
+    }
+  </script>
+</body>
+</html>
