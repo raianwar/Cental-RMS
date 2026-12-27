@@ -218,8 +218,8 @@ function initCharts() {
           {
             label: "Total PV (kW)",
             data: [],
-            borderColor: "#fbbf24",
-            backgroundColor: "rgba(251, 191, 36, 0.14)",
+            borderColor: "#F3BD44",
+            backgroundColor: "rgba(243, 189, 68, 0.14)",
             borderWidth: 2,
             fill: true,
             tension: 0.3,
@@ -229,8 +229,8 @@ function initCharts() {
           {
             label: "Total Beban Warga (kW)",
             data: [],
-            borderColor: "#38bdf8",
-            backgroundColor: "rgba(56, 189, 248, 0.12)",
+            borderColor: "#6FD5C3",
+            backgroundColor: "rgba(111, 213, 195, 0.12)",
             borderWidth: 2,
             fill: true,
             tension: 0.3,
@@ -240,7 +240,7 @@ function initCharts() {
           {
             label: "Radiasi Rata-rata (W/m²)",
             data: [],
-            borderColor: "#a78bfa",
+            borderColor: "#5B9BD5",
             borderDash: [5, 4],
             borderWidth: 1.8,
             fill: false,
@@ -289,13 +289,13 @@ function initCharts() {
           {
             label: "Solar PV (kW)",
             data: [],
-            backgroundColor: "rgba(251, 191, 36, 0.8)",
+            backgroundColor: "rgba(243, 189, 68, 0.8)",
             borderRadius: 5
           },
           {
             label: "Beban Warga (kW)",
             data: [],
-            backgroundColor: "rgba(56, 189, 248, 0.85)",
+            backgroundColor: "rgba(111, 213, 195, 0.85)",
             borderRadius: 5
           }
         ]
