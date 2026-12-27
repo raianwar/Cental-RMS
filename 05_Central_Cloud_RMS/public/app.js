@@ -582,6 +582,8 @@ function renderKpis(s, clusters, mqtt) {
   document.getElementById("kpiPacketCount").textContent = `${(mqtt?.totalPackets || 0).toLocaleString("id-ID")} pkt`;
 
   document.getElementById("kpiOnlineAreas").textContent = s.onlineAreas;
+  const totalAreasUnit = document.getElementById("kpiTotalAreasUnit");
+  if (totalAreasUnit) totalAreasUnit.textContent = `/ ${s.totalAreas || 0} Online`;
   const navBadge = document.getElementById("navOnlineBadge");
   if (navBadge) navBadge.textContent = `${s.onlineAreas}/${s.totalAreas}`;
 
@@ -615,7 +617,7 @@ function renderOverviewPanels(s, areas) {
   if (!s) return;
 
   // 1. Weather Summary
-  document.getElementById("ovWeatherOnlinePill").textContent = `${s.weatherOnlineCount || 0}/7 Sensor Aktif`;
+  document.getElementById("ovWeatherOnlinePill").textContent = `${s.weatherOnlineCount || 0}/${s.totalAreas || 0} Sensor Aktif`;
   document.getElementById("ovAvgIrrad").textContent = `${Math.round(s.avgFleetIrradiance || 0)} W/m²`;
   document.getElementById("ovAvgTemp").textContent = `${Number(s.avgFleetTemp || 0).toFixed(1)} °C`;
   document.getElementById("ovAvgHum").textContent = `${Number(s.avgFleetHumidity || 0).toFixed(1)} %`;
@@ -696,7 +698,7 @@ function renderOverviewPanels(s, areas) {
   document.getElementById("ovFleetPr").textContent = `${Number(s.avgFleetPrPct || 0).toFixed(1)}%`;
   document.getElementById("ovFleetYield").textContent = `${Number(s.fleetSpecificYield || 0).toFixed(2)} kWh/kWp`;
   document.getElementById("ovInvTotalStat").textContent = `${s.totalInvOnline || 0}/${s.totalInvInstalled || 26}`;
-  document.getElementById("ovContactorStat").textContent = `${s.contactorsOn || 0}/7`;
+  document.getElementById("ovContactorStat").textContent = `${s.contactorsOn || 0}/${s.totalAreas || 0}`;
 
   const tbody = document.getElementById("ovStatusTableBody");
   if (tbody) {

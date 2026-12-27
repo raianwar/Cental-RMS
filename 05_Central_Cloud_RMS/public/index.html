@@ -62,8 +62,8 @@
     <div class="page-nav-inner">
       <button type="button" class="nav-tab active" id="navTabOverview" onclick="switchPage('overview')">
         <span>📊</span>
-        <span>Overview 7 Wilayah</span>
-        <span class="nav-badge" id="navOnlineBadge">0/7</span>
+        <span>Overview Wilayah</span>
+        <span class="nav-badge" id="navOnlineBadge">0/0</span>
       </button>
       <button type="button" class="nav-tab" id="navTabMap" onclick="switchPage('map')">
         <span>🗺</span>
@@ -121,7 +121,7 @@
           <div class="kpi-pie-box"><canvas id="kpiPieLoad"></canvas></div>
         </div>
         <div class="kpi-foot">
-          <span>Distribusi 7 Desa</span>
+          <span>Distribusi Wilayah</span>
           <span id="kpiNetFlow">Seimbang</span>
         </div>
       </div>
@@ -167,7 +167,7 @@
           <div class="kpi-pie-box"><canvas id="kpiPieEnergy"></canvas></div>
         </div>
         <div class="kpi-foot">
-          <span>Akumulasi 7 Lokasi</span>
+          <span>Akumulasi Seluruh Wilayah</span>
           <span id="kpiPacketCount">0 pkt</span>
         </div>
       </div>
@@ -181,7 +181,7 @@
           <div class="kpi-info">
             <div class="kpi-value-row">
               <span class="kpi-value" id="kpiOnlineAreas">0</span>
-              <span class="kpi-unit">/ 7 Online</span>
+              <span class="kpi-unit" id="kpiTotalAreasUnit">/ 0 Online</span>
             </div>
             <div class="kpi-sub-metric" id="kpiAlertSummaryText">
               Proteksi: <strong class="text-green">Normal (0 Alarm)</strong>
@@ -208,7 +208,7 @@
             <div class="panel-title-wrap">
               <span class="panel-icon">📈</span>
               <div>
-                <h2>Tren Daya & Radiasi Fleet (7 Wilayah)</h2>
+                <h2>Tren Daya & Radiasi Fleet</h2>
               </div>
             </div>
             <div class="map-controls">
@@ -245,10 +245,10 @@
             <div class="panel-title-wrap">
               <span class="panel-icon">🌤</span>
               <div>
-                <h2>Keadaan Cuaca 7 Wilayah</h2>
+                <h2>Keadaan Cuaca Wilayah</h2>
               </div>
             </div>
-            <span class="summary-pill" id="ovWeatherOnlinePill">0/7 Sensor Aktif</span>
+            <span class="summary-pill" id="ovWeatherOnlinePill">0/0 Sensor Aktif</span>
           </div>
 
           <div class="mini-kpi-strip">
@@ -281,7 +281,7 @@
             <div class="panel-title-wrap">
               <span class="panel-icon">🔋</span>
               <div>
-                <h2>Battery Health (BESS 7 Wilayah)</h2>
+                <h2>Battery Health (BESS)</h2>
               </div>
             </div>
             <span class="summary-pill" id="ovBatOnlinePill">0/26 BMS Online</span>
@@ -318,14 +318,14 @@
           <div class="panel-title-wrap">
             <span class="panel-icon">⚡</span>
             <div>
-              <h2>Performance & Status Operasional PLTS (7 Wilayah)</h2>
+              <h2>Performance & Status Operasional PLTS</h2>
             </div>
           </div>
           <div class="perf-summary-pills">
             <span class="summary-pill">PR Fleet: <strong class="text-amber" id="ovFleetPr">0.0%</strong></span>
             <span class="summary-pill">Specific Yield: <strong class="text-cyan" id="ovFleetYield">0.00 kWh/kWp</strong></span>
             <span class="summary-pill">Inverter: <strong class="text-green" id="ovInvTotalStat">0/26</strong></span>
-            <span class="summary-pill">Kontaktor ON: <strong id="ovContactorStat">0/7</strong></span>
+            <span class="summary-pill">Kontaktor ON: <strong id="ovContactorStat">0/0</strong></span>
           </div>
         </div>
 
@@ -372,7 +372,7 @@
           <div class="export-field">
             <label for="exportScope">Cakupan Wilayah</label>
             <select id="exportScope" class="select-filter" onchange="onExportFilterChanged()">
-              <option value="ALL">Semua 7 Wilayah (Fleet)</option>
+              <option value="ALL">Semua Wilayah (Fleet)</option>
               <option value="W3">Klaster W3 — Maluku (4 Desa)</option>
               <option value="W5">Klaster W5 — NTT (3 Desa)</option>
               <option value="area-01">Desa Labobar (area-01)</option>
@@ -474,7 +474,7 @@
           <div class="panel-title-wrap">
             <span class="panel-icon">🗺</span>
             <div>
-              <h2>Peta Sebaran Geografis PLTS Hybrid 3T</h2>
+              <h2>Peta Sebaran Geografis PLTS</h2>
             </div>
           </div>
           <div class="map-controls">
@@ -504,15 +504,15 @@
           <div class="panel-title-wrap">
             <span class="panel-icon">🏭</span>
             <div>
-              <h2>Monitoring 7 Area PLTS Hybrid</h2>
+              <h2>Monitoring Area PLTS</h2>
             </div>
           </div>
 
           <div class="filter-bar">
             <div class="cluster-tabs">
-              <button type="button" class="btn-chip active" data-cluster="ALL" onclick="setClusterFilter('ALL', this)">Semua (7)</button>
-              <button type="button" class="btn-chip" data-cluster="W3" onclick="setClusterFilter('W3', this)">Klaster W3 (4)</button>
-              <button type="button" class="btn-chip" data-cluster="W5" onclick="setClusterFilter('W5', this)">Klaster W5 (3)</button>
+              <button type="button" class="btn-chip active" data-cluster="ALL" onclick="setClusterFilter('ALL', this)">Semua</button>
+              <button type="button" class="btn-chip" data-cluster="W3" onclick="setClusterFilter('W3', this)">Klaster W3</button>
+              <button type="button" class="btn-chip" data-cluster="W5" onclick="setClusterFilter('W5', this)">Klaster W5</button>
             </div>
             <select id="statusFilter" class="select-filter" onchange="renderAreaCards()">
               <option value="ALL">Semua Status</option>
