@@ -2,6 +2,16 @@
 // SSC CENTRAL CLOUD RMS — 7 AREA FLEET OVERVIEW & MAP DASHBOARD
 // ============================================================================
 
+const AREA_PIE_COLORS = {
+  "area-01": "#F3BD44",
+  "area-02": "#6FD5C3",
+  "area-03": "#4E9AF1",
+  "area-04": "#34D399",
+  "area-05": "#F97316",
+  "area-06": "#A78BFA",
+  "area-07": "#EC4899"
+};
+
 const appState = {
   fleet: null,
   activePage: "overview", // "overview" | "map" | "export"
@@ -15,7 +25,8 @@ const appState = {
   tileLayer: null,
   mapStyle: "osm",
   trendChart: null,
-  compareChart: null
+  compareChart: null,
+  kpiPieCharts: {}
 };
 
 // ---------------- MULTI-TIMEZONE CLOCKS (WIB, WITA, WIT) ----------------
@@ -318,6 +329,138 @@ function initCharts() {
       }
     });
   }
+
+  initKpiPieCharts();
+}
+
+function getPieBorderColor() {
+  return document.documentElement.getAttribute("data-theme") === "light" ? "#FFFFFF" : "#13263E";
+}
+
+function createKpiDoughnut(canvasId, unit, clickableAreaSlices = true) {
+  const el = document.getElementById(canvasId);
+  if (!el || typeof Chart === "undefined") return null;
+  const chart = new Chart(el.getContext("2d"), {
+    type: "doughnut",
+    data: {
+      labels: ["Menunggu data"],
+      datasets: [{
+        data: [1],
+        backgroundColor: ["rgba(148, 163, 184, 0.22)"],
+        borderColor: getPieBorderColor(),
+        borderWidth: 1.5,
+        hoverOffset: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "62%",
+      animation: { duration: 250 },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label(ctx) {
+              if (ctx.chart.$emptyData) {
+                return `Belum ada data aktif (0 ${unit})`;
+              }
+              const val = Number(ctx.raw || 0);
+              const total = ctx.dataset.data.reduce((a, b) => a + Number(b || 0), 0);
+              const pct = total > 0 ? (val / total) * 100 : 0;
+              const formatted = unit === "Area" ? `${Math.round(val)}` : val.toFixed(1);
+              return ` ${ctx.label}: ${formatted} ${unit} (${pct.toFixed(0)}%)`;
+            }
+          }
+        }
+      },
+      onClick(_evt, elements) {
+        if (!clickableAreaSlices || !elements.length || chart.$emptyData) return;
+        const idx = elements[0].index;
+        const areaId = chart.$areaIds && chart.$areaIds[idx];
+        if (areaId) openAreaDrawer(areaId);
+      }
+    }
+  });
+  chart.$emptyData = true;
+  chart.$areaIds = [];
+  return chart;
+}
+
+function initKpiPieCharts() {
+  appState.kpiPieCharts = {
+    pv: createKpiDoughnut("kpiPiePv", "kW", true),
+    load: createKpiDoughnut("kpiPieLoad", "kW", true),
+    bess: createKpiDoughnut("kpiPieBess", "%", true),
+    energy: createKpiDoughnut("kpiPieEnergy", "kWh", true),
+    health: createKpiDoughnut("kpiPieHealth", "Area", false)
+  };
+}
+
+function applyDoughnutData(chart, labels, values, colors, areaIds) {
+  if (!chart) return;
+  const total = values.reduce((a, b) => a + Number(b || 0), 0);
+  const borderCol = getPieBorderColor();
+  if (total <= 0) {
+    chart.$emptyData = true;
+    chart.$areaIds = [];
+    chart.data.labels = ["Tidak ada data aktif"];
+    chart.data.datasets[0].data = [1];
+    chart.data.datasets[0].backgroundColor = ["rgba(148, 163, 184, 0.22)"];
+    chart.data.datasets[0].borderColor = borderCol;
+  } else {
+    chart.$emptyData = false;
+    chart.$areaIds = areaIds || [];
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = values;
+    chart.data.datasets[0].backgroundColor = colors;
+    chart.data.datasets[0].borderColor = borderCol;
+  }
+  chart.update("none");
+}
+
+function updateKpiPieCharts(areas, clusters) {
+  const pies = appState.kpiPieCharts || {};
+  const list = areas || [];
+  const labels = list.map((a) => a.areaName.replace("Desa ", ""));
+  const colors = list.map((a) => AREA_PIE_COLORS[a.areaId] || "#6FD5C3");
+  const ids = list.map((a) => a.areaId);
+
+  applyDoughnutData(pies.pv, labels, list.map((a) => Math.max(0, Number(a.metrics?.pvKw || 0))), colors, ids);
+  applyDoughnutData(pies.load, labels, list.map((a) => Math.max(0, Number(a.metrics?.loadKw || 0))), colors, ids);
+  applyDoughnutData(pies.bess, labels, list.map((a) => (a.online ? Math.max(0, Number(a.metrics?.avgSoc || 0)) : 0)), colors, ids);
+  applyDoughnutData(pies.energy, labels, list.map((a) => Math.max(0, Number(a.metrics?.todayPvKwh || 0))), colors, ids);
+
+  let w3Online = 0;
+  let w5Online = 0;
+  if (clusters && clusters.length >= 2) {
+    w3Online = Number((clusters.find((c) => c.id === "W3") || {}).online || 0);
+    w5Online = Number((clusters.find((c) => c.id === "W5") || {}).online || 0);
+  } else {
+    w3Online = list.filter((a) => a.cluster === "W3" && a.online).length;
+    w5Online = list.filter((a) => a.cluster === "W5" && a.online).length;
+  }
+  const totalAreas = list.length || 7;
+  const offlineCount = Math.max(0, totalAreas - w3Online - w5Online);
+  applyDoughnutData(
+    pies.health,
+    ["W3 Online", "W5 Online", "Offline"],
+    [w3Online, w5Online, offlineCount],
+    ["#34D399", "#6FD5C3", "rgba(148, 163, 184, 0.28)"],
+    []
+  );
+
+  const legendEl = document.getElementById("kpiAreaLegend");
+  if (legendEl) {
+    legendEl.innerHTML = list
+      .map((a) => {
+        const c = AREA_PIE_COLORS[a.areaId] || "#6FD5C3";
+        const nm = a.areaName.replace("Desa ", "");
+        const offCls = a.online ? "" : "is-offline";
+        return `<span class="kpi-legend-item ${offCls}" onclick="openAreaDrawer('${a.areaId}')" title="Klik untuk detail ${a.areaName}"><span class="kpi-legend-dot" style="background:${c};"></span><span>${nm}</span></span>`;
+      })
+      .join("");
+  }
 }
 
 function updateChartsTheme() {
@@ -330,6 +473,12 @@ function updateChartsTheme() {
       if (sc.title) sc.title.color = col.text;
       if (sc.grid && sc.grid.drawOnChartArea !== false) sc.grid.color = col.grid;
     });
+    ch.update("none");
+  });
+  const borderCol = getPieBorderColor();
+  Object.values(appState.kpiPieCharts || {}).forEach((ch) => {
+    if (!ch) return;
+    ch.data.datasets[0].borderColor = borderCol;
     ch.update("none");
   });
 }
@@ -375,6 +524,7 @@ async function fetchFleet() {
     appState.fleet = data;
     renderHeaderMqtt(data.mqtt);
     renderKpis(data.summary, data.clusters, data.mqtt);
+    updateKpiPieCharts(data.areas || [], data.clusters || []);
     renderOverviewPanels(data.summary, data.areas || []);
     updateCompareChart(data.areas || []);
     if (appState.map) syncMapMarkers(data.areas || []);
@@ -410,7 +560,8 @@ function renderKpis(s, clusters, mqtt) {
   document.getElementById("kpiTotalPv").textContent = s.totalPvKw.toFixed(1);
   document.getElementById("kpiTotalCap").textContent = `${s.totalCapacityKw.toLocaleString("id-ID")} kWp`;
   document.getElementById("kpiUtilPct").textContent = `${s.utilizationPct.toFixed(1)}%`;
-  document.getElementById("kpiPvBar").style.width = `${Math.min(100, s.utilizationPct)}%`;
+  const pvBar = document.getElementById("kpiPvBar");
+  if (pvBar) pvBar.style.width = `${Math.min(100, s.utilizationPct)}%`;
 
   document.getElementById("kpiTotalLoad").textContent = s.totalLoadKw.toFixed(1);
   document.getElementById("kpiLoadKwh").textContent = `${s.totalTodayLoadKwh.toFixed(1)} kWh`;
@@ -420,7 +571,8 @@ function renderKpis(s, clusters, mqtt) {
   netFlowEl.className = netKw >= 0 ? "text-green" : "text-amber";
 
   document.getElementById("kpiAvgSoc").textContent = s.avgFleetSoc.toFixed(1);
-  document.getElementById("kpiSocBar").style.width = `${Math.min(100, s.avgFleetSoc)}%`;
+  const socBar = document.getElementById("kpiSocBar");
+  if (socBar) socBar.style.width = `${Math.min(100, s.avgFleetSoc)}%`;
   document.getElementById("kpiBatKw").textContent = `${s.totalBatKw >= 0 ? "+" : ""}${s.totalBatKw.toFixed(1)} kW`;
 
   document.getElementById("kpiPvKwh").textContent = s.totalTodayPvKwh.toFixed(1);

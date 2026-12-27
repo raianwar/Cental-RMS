@@ -85,16 +85,21 @@
           <span class="kpi-label">TOTAL DAYA SOLAR PV (FLEET)</span>
           <span class="kpi-icon">☀</span>
         </div>
-        <div class="kpi-value-row">
-          <span class="kpi-value" id="kpiTotalPv">0.0</span>
-          <span class="kpi-unit">kW</span>
-        </div>
-        <div class="kpi-bar-track">
-          <div class="kpi-bar-fill pv" id="kpiPvBar" style="width: 0%;"></div>
+        <div class="kpi-main">
+          <div class="kpi-info">
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpiTotalPv">0.0</span>
+              <span class="kpi-unit">kW</span>
+            </div>
+            <div class="kpi-sub-metric">
+              Utilisasi: <strong id="kpiUtilPct">0.0%</strong>
+            </div>
+          </div>
+          <div class="kpi-pie-box"><canvas id="kpiPiePv"></canvas></div>
         </div>
         <div class="kpi-foot">
           <span>Kapasitas: <strong id="kpiTotalCap">1,100 kWp</strong></span>
-          <span id="kpiUtilPct">0.0%</span>
+          <span>Per Wilayah</span>
         </div>
       </div>
 
@@ -103,12 +108,17 @@
           <span class="kpi-label">TOTAL BEBAN WARGA (LVMDP)</span>
           <span class="kpi-icon">⚡</span>
         </div>
-        <div class="kpi-value-row">
-          <span class="kpi-value" id="kpiTotalLoad">0.0</span>
-          <span class="kpi-unit">kW</span>
-        </div>
-        <div class="kpi-sub-metric">
-          Konsumsi Hari Ini: <strong id="kpiLoadKwh">0.0 kWh</strong>
+        <div class="kpi-main">
+          <div class="kpi-info">
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpiTotalLoad">0.0</span>
+              <span class="kpi-unit">kW</span>
+            </div>
+            <div class="kpi-sub-metric">
+              Hari Ini: <strong id="kpiLoadKwh">0.0 kWh</strong>
+            </div>
+          </div>
+          <div class="kpi-pie-box"><canvas id="kpiPieLoad"></canvas></div>
         </div>
         <div class="kpi-foot">
           <span>Distribusi 7 Desa</span>
@@ -121,16 +131,21 @@
           <span class="kpi-label">RATA-RATA BATERAI BESS</span>
           <span class="kpi-icon">🔋</span>
         </div>
-        <div class="kpi-value-row">
-          <span class="kpi-value" id="kpiAvgSoc">0.0</span>
-          <span class="kpi-unit">%</span>
-        </div>
-        <div class="kpi-bar-track">
-          <div class="kpi-bar-fill bess" id="kpiSocBar" style="width: 0%;"></div>
+        <div class="kpi-main">
+          <div class="kpi-info">
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpiAvgSoc">0.0</span>
+              <span class="kpi-unit">%</span>
+            </div>
+            <div class="kpi-sub-metric">
+              Arus: <strong id="kpiBatKw">0.0 kW</strong>
+            </div>
+          </div>
+          <div class="kpi-pie-box"><canvas id="kpiPieBess"></canvas></div>
         </div>
         <div class="kpi-foot">
-          <span>Arus Bersih BESS</span>
-          <strong id="kpiBatKw">0.0 kW</strong>
+          <span>SOC per Wilayah</span>
+          <span>LiFePO4</span>
         </div>
       </div>
 
@@ -139,12 +154,17 @@
           <span class="kpi-label">PRODUKSI ENERGI HARI INI</span>
           <span class="kpi-icon">📈</span>
         </div>
-        <div class="kpi-value-row">
-          <span class="kpi-value" id="kpiPvKwh">0.0</span>
-          <span class="kpi-unit">kWh</span>
-        </div>
-        <div class="kpi-sub-metric">
-          Neraca Fleet: <strong id="kpiNetKwh">+0.0 kWh</strong>
+        <div class="kpi-main">
+          <div class="kpi-info">
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpiPvKwh">0.0</span>
+              <span class="kpi-unit">kWh</span>
+            </div>
+            <div class="kpi-sub-metric">
+              Neraca: <strong id="kpiNetKwh">+0.0 kWh</strong>
+            </div>
+          </div>
+          <div class="kpi-pie-box"><canvas id="kpiPieEnergy"></canvas></div>
         </div>
         <div class="kpi-foot">
           <span>Akumulasi 7 Lokasi</span>
@@ -157,12 +177,17 @@
           <span class="kpi-label">STATUS KONEKSI & PROTEKSI</span>
           <span class="kpi-icon">🛰</span>
         </div>
-        <div class="kpi-value-row">
-          <span class="kpi-value" id="kpiOnlineAreas">0</span>
-          <span class="kpi-unit">/ 7 Area Online</span>
-        </div>
-        <div class="kpi-sub-metric" id="kpiAlertSummaryText">
-          Proteksi: <strong class="text-green">Normal (0 Alarm)</strong>
+        <div class="kpi-main">
+          <div class="kpi-info">
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpiOnlineAreas">0</span>
+              <span class="kpi-unit">/ 7 Online</span>
+            </div>
+            <div class="kpi-sub-metric" id="kpiAlertSummaryText">
+              Proteksi: <strong class="text-green">Normal (0 Alarm)</strong>
+            </div>
+          </div>
+          <div class="kpi-pie-box"><canvas id="kpiPieHealth"></canvas></div>
         </div>
         <div class="kpi-foot">
           <span id="kpiW3Stat">W3: 0/4</span>
@@ -170,6 +195,7 @@
         </div>
       </div>
     </section>
+    <div class="kpi-area-legend" id="kpiAreaLegend"></div>
 
     <!-- =================================================================== -->
     <!-- PAGE 1: OVERVIEW 7 WILAYAH (GRAPH, CUACA, BATTERY HEALTH, PR, STATUS) -->
