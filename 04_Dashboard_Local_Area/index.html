@@ -2371,7 +2371,7 @@
             <div class="form-row-2">
               <div class="form-group">
                 <label for="cfgBrokerHost">Broker Host VPS / IP <span class="req">*</span></label>
-                <input type="text" id="cfgBrokerHost" class="settings-input" value="vps.smartsolar.id" placeholder="vps.smartsolar.id atau IP">
+                <input type="text" id="cfgBrokerHost" class="settings-input" value="arcaenergi.id" placeholder="arcaenergi.id atau IP">
               </div>
               <div class="form-group">
                 <label for="cfgPort">Port Broker <span class="req">*</span></label>
@@ -2395,9 +2395,12 @@
                 <select id="cfgPushInterval" class="settings-select">
                   <option value="1">1 Detik (High-Frequency / LAN Site)</option>
                   <option value="2">2 Detik</option>
-                  <option value="3" selected>3 Detik (Rekomendasi 4G LTE)</option>
-                  <option value="5">5 Detik (Hemat Kuota)</option>
+                  <option value="3">3 Detik (4G LTE)</option>
+                  <option value="5">5 Detik</option>
                   <option value="10">10 Detik</option>
+                  <option value="15">15 Detik (Hemat Kuota Satelit)</option>
+                  <option value="30" selected>30 Detik (Rekomendasi VSAT / 3T)</option>
+                  <option value="60">60 Detik (Ultra Hemat)</option>
                 </select>
               </div>
             </div>

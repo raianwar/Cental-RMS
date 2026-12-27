@@ -8,16 +8,16 @@
   "gpsCoordinates": "-8.1191890, 122.1085129",
   "mqtt": {
     "enabled": true,
-    "brokerHost": "vps.smartsolar.id",
+    "brokerHost": "arcaenergi.id",
     "port": 8883,
     "useTls": true,
     "clientId": "ssc-edge-area-07",
     "username": "edge_w5_samparong",
-    "password": "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢",
+    "password": "",
     "topicTelemetry": "ssc/w5/samparong/telemetry",
     "topicStatus": "ssc/w5/samparong/status",
     "topicControl": "ssc/w5/samparong/control",
-    "publishIntervalSec": 3
+    "publishIntervalSec": 30
   },
   "hardware": {
     "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",

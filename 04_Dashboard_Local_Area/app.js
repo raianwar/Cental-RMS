@@ -3507,7 +3507,7 @@ const AREA_PRESETS = {
     "gpsCoordinates": "-7.2239329, 131.4002401",
     "mqtt": {
       "enabled": true,
-      "brokerHost": "vps.smartsolar.id",
+      "brokerHost": "arcaenergi.id",
       "port": 8883,
       "useTls": true,
       "clientId": "ssc-edge-area-01",
@@ -3516,7 +3516,7 @@ const AREA_PRESETS = {
       "topicTelemetry": "ssc/w3/labobar/telemetry",
       "topicStatus": "ssc/w3/labobar/status",
       "topicControl": "ssc/w3/labobar/control",
-      "publishIntervalSec": 3
+      "publishIntervalSec": 30
     },
     "hardware": {
       "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",
@@ -3775,7 +3775,7 @@ const AREA_PRESETS = {
     "gpsCoordinates": "-6.9053523, 131.4663452",
     "mqtt": {
       "enabled": true,
-      "brokerHost": "vps.smartsolar.id",
+      "brokerHost": "arcaenergi.id",
       "port": 8883,
       "useTls": true,
       "clientId": "ssc-edge-area-02",
@@ -3784,7 +3784,7 @@ const AREA_PRESETS = {
       "topicTelemetry": "ssc/w3/nurkat/telemetry",
       "topicStatus": "ssc/w3/nurkat/status",
       "topicControl": "ssc/w3/nurkat/control",
-      "publishIntervalSec": 3
+      "publishIntervalSec": 30
     },
     "hardware": {
       "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",
@@ -4043,7 +4043,7 @@ const AREA_PRESETS = {
     "gpsCoordinates": "-8.3357520, 121.7425050",
     "mqtt": {
       "enabled": true,
-      "brokerHost": "vps.smartsolar.id",
+      "brokerHost": "arcaenergi.id",
       "port": 8883,
       "useTls": true,
       "clientId": "ssc-edge-area-03",
@@ -4052,7 +4052,7 @@ const AREA_PRESETS = {
       "topicTelemetry": "ssc/w5/woja/telemetry",
       "topicStatus": "ssc/w5/woja/status",
       "topicControl": "ssc/w5/woja/control",
-      "publishIntervalSec": 3
+      "publishIntervalSec": 30
     },
     "hardware": {
       "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",
@@ -4285,7 +4285,7 @@ const AREA_PRESETS = {
     "gpsCoordinates": "-7.3140947, 131.2588911",
     "mqtt": {
       "enabled": true,
-      "brokerHost": "vps.smartsolar.id",
+      "brokerHost": "arcaenergi.id",
       "port": 8883,
       "useTls": true,
       "clientId": "ssc-edge-area-04",
@@ -4294,7 +4294,7 @@ const AREA_PRESETS = {
       "topicTelemetry": "ssc/w3/romnus/telemetry",
       "topicStatus": "ssc/w3/romnus/status",
       "topicControl": "ssc/w3/romnus/control",
-      "publishIntervalSec": 3
+      "publishIntervalSec": 30
     },
     "hardware": {
       "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",
@@ -4527,7 +4527,7 @@ const AREA_PRESETS = {
     "gpsCoordinates": "-7.3288161, 131.2921287",
     "mqtt": {
       "enabled": true,
-      "brokerHost": "vps.smartsolar.id",
+      "brokerHost": "arcaenergi.id",
       "port": 8883,
       "useTls": true,
       "clientId": "ssc-edge-area-05",
@@ -4536,7 +4536,7 @@ const AREA_PRESETS = {
       "topicTelemetry": "ssc/w3/lingada/telemetry",
       "topicStatus": "ssc/w3/lingada/status",
       "topicControl": "ssc/w3/lingada/control",
-      "publishIntervalSec": 3
+      "publishIntervalSec": 30
     },
     "hardware": {
       "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",
@@ -4769,7 +4769,7 @@ const AREA_PRESETS = {
     "gpsCoordinates": "-8.3480326, 121.7341117",
     "mqtt": {
       "enabled": true,
-      "brokerHost": "vps.smartsolar.id",
+      "brokerHost": "arcaenergi.id",
       "port": 8883,
       "useTls": true,
       "clientId": "ssc-edge-area-06",
@@ -4778,7 +4778,7 @@ const AREA_PRESETS = {
       "topicTelemetry": "ssc/w5/langaliwu/telemetry",
       "topicStatus": "ssc/w5/langaliwu/status",
       "topicControl": "ssc/w5/langaliwu/control",
-      "publishIntervalSec": 3
+      "publishIntervalSec": 30
     },
     "hardware": {
       "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",
@@ -5037,7 +5037,7 @@ const AREA_PRESETS = {
     "gpsCoordinates": "-8.1191890, 122.1085129",
     "mqtt": {
       "enabled": true,
-      "brokerHost": "vps.smartsolar.id",
+      "brokerHost": "arcaenergi.id",
       "port": 8883,
       "useTls": true,
       "clientId": "ssc-edge-area-07",
@@ -5046,7 +5046,7 @@ const AREA_PRESETS = {
       "topicTelemetry": "ssc/w5/samparong/telemetry",
       "topicStatus": "ssc/w5/samparong/status",
       "topicControl": "ssc/w5/samparong/control",
-      "publishIntervalSec": 3
+      "publishIntervalSec": 30
     },
     "hardware": {
       "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",
@@ -5646,7 +5646,15 @@ function populateSettingsForm(cfg) {
     setVal('cfgTopicStatus', cfg.mqtt.topicStatus || `ssc/${cfg.areaId}/status`);
     setVal('cfgMqttUser', cfg.mqtt.username);
     setVal('cfgMqttPass', cfg.mqtt.password);
-    setVal('cfgPushInterval', cfg.mqtt.publishIntervalSec || 3);
+    const pushIntVal = String(cfg.mqtt.publishIntervalSec || 30);
+    const pushSel = document.getElementById('cfgPushInterval');
+    if (pushSel && !Array.from(pushSel.options).some(opt => opt.value === pushIntVal)) {
+      const customOpt = document.createElement('option');
+      customOpt.value = pushIntVal;
+      customOpt.textContent = `${pushIntVal} Detik (Custom)`;
+      pushSel.appendChild(customOpt);
+    }
+    setVal('cfgPushInterval', pushIntVal);
 
     const tlsEl = document.getElementById('cfgTlsEnabled');
     if (tlsEl) {
@@ -6377,7 +6385,8 @@ function collectSettingsFromForm() {
     location: getVal('cfgLocation', 'Site Utama'),
     gpsCoordinates: getVal('cfgGps', '-6.2088, 106.8456'),
     mqtt: {
-      brokerHost: getVal('cfgBrokerHost', 'vps.smartsolar.id'),
+      enabled: true,
+      brokerHost: getVal('cfgBrokerHost', 'arcaenergi.id'),
       port: parseInt(getVal('cfgPort', 1883), 10) || 1883,
       useTls: document.getElementById('cfgTlsEnabled') ? document.getElementById('cfgTlsEnabled').checked : false,
       clientId: getVal('cfgClientId', `ssc-edge-${areaId}`),
@@ -6385,8 +6394,8 @@ function collectSettingsFromForm() {
       password: getVal('cfgMqttPass', ''),
       topicTelemetry: getVal('cfgTopicTelemetry', `ssc/${areaId}/telemetry`),
       topicStatus: getVal('cfgTopicStatus', `ssc/${areaId}/status`),
-      topicControl: `ssc/${areaId}/control`,
-      publishIntervalSec: parseInt(getVal('cfgPushInterval', 3), 10) || 3
+      topicControl: (activeAreaConfig && activeAreaConfig.mqtt && activeAreaConfig.mqtt.topicControl) || `ssc/${areaId}/control`,
+      publishIntervalSec: parseInt(getVal('cfgPushInterval', 30), 10) || 30
     },
     hardware: {
       gatewayModel: getVal('cfgGatewayModel', 'PC All-In-One (Host Node) + PUSR TCP232-304 & CAN-USB'),
@@ -6398,7 +6407,8 @@ function collectSettingsFromForm() {
       plcs: hwPlcs,
       sensors: hwSensors,
       bms: { code: primaryBms.code, name: primaryBms.name, modbusId: primaryBms.modbusId },
-      pyrano: { code: primaryPyrano.code, name: primaryPyrano.name || primaryPyrano.param, modbusId: primaryPyrano.modbusId }
+      pyrano: { code: primaryPyrano.code, name: primaryPyrano.name || primaryPyrano.param, modbusId: primaryPyrano.modbusId },
+      ...(activeAreaConfig && activeAreaConfig.hardware && activeAreaConfig.hardware.inverterGateway ? { inverterGateway: activeAreaConfig.hardware.inverterGateway } : {})
     },
     rbac: typeof getRbacPermissions === 'function' ? getRbacPermissions() : undefined,
     lastUpdated: new Date().toISOString()

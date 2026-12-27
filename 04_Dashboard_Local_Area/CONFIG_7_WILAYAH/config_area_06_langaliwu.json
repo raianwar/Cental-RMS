@@ -8,16 +8,16 @@
   "gpsCoordinates": "-8.3480326, 121.7341117",
   "mqtt": {
     "enabled": true,
-    "brokerHost": "vps.smartsolar.id",
+    "brokerHost": "arcaenergi.id",
     "port": 8883,
     "useTls": true,
     "clientId": "ssc-edge-area-06",
     "username": "edge_w5_langaliwu",
-    "password": "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢",
+    "password": "",
     "topicTelemetry": "ssc/w5/langaliwu/telemetry",
     "topicStatus": "ssc/w5/langaliwu/status",
     "topicControl": "ssc/w5/langaliwu/control",
-    "publishIntervalSec": 3
+    "publishIntervalSec": 30
   },
   "hardware": {
     "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",

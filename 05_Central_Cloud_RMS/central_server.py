@@ -69,7 +69,7 @@ MQTT_USE_TLS = os.environ.get("MQTT_USE_TLS", "false").lower() in ("1", "true", 
 MQTT_SUBSCRIBE_TOPIC = os.environ.get("MQTT_SUBSCRIBE_TOPIC", "ssc/#")
 
 # Batas detik sebelum sebuah area dianggap OFFLINE jika tidak ada paket masuk
-AREA_OFFLINE_TIMEOUT_SEC = int(os.environ.get("AREA_OFFLINE_TIMEOUT_SEC", "35"))
+AREA_OFFLINE_TIMEOUT_SEC = int(os.environ.get("AREA_OFFLINE_TIMEOUT_SEC", "90"))
 HISTORY_SAMPLE_INTERVAL_SEC = int(os.environ.get("HISTORY_SAMPLE_INTERVAL_SEC", "60"))
 
 os.makedirs(DATA_DIR, exist_ok=True)

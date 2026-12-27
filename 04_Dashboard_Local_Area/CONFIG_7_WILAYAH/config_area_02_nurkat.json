@@ -8,16 +8,16 @@
   "gpsCoordinates": "-6.9053523, 131.4663452",
   "mqtt": {
     "enabled": true,
-    "brokerHost": "vps.smartsolar.id",
+    "brokerHost": "arcaenergi.id",
     "port": 8883,
     "useTls": true,
     "clientId": "ssc-edge-area-02",
     "username": "edge_w3_nurkat",
-    "password": "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢",
+    "password": "",
     "topicTelemetry": "ssc/w3/nurkat/telemetry",
     "topicStatus": "ssc/w3/nurkat/status",
     "topicControl": "ssc/w3/nurkat/control",
-    "publishIntervalSec": 3
+    "publishIntervalSec": 30
   },
   "hardware": {
     "gatewayModel": "RS485 to Modbus TCP Converter (10.10.10.6:502) & Switch DIEWU TXI181",
