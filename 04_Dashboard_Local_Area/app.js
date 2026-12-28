@@ -5324,6 +5324,36 @@ const AREA_PRESETS = {
 };
 
 let activeAreaConfig = null;
+let serverConfigLoaded = false;
+let configRetryTimer = null;
+let configRetryCount = 0;
+
+function scheduleConfigReloadRetry() {
+  if (serverConfigLoaded || configRetryTimer || configRetryCount >= 20) return;
+  configRetryTimer = setTimeout(async () => {
+    configRetryTimer = null;
+    if (serverConfigLoaded) return;
+    configRetryCount += 1;
+    try {
+      const res = await fetch(`./config.json?_t=${Date.now()}`, { cache: 'no-store' });
+      if (res.ok) {
+        const cfg = await res.json();
+        if (cfg && typeof cfg === 'object') {
+          serverConfigLoaded = true;
+          activeAreaConfig = cfg;
+          try {
+            localStorage.setItem('ssc_area_config', JSON.stringify(cfg));
+          } catch (e) {}
+          applyAreaConfigToUI(cfg);
+          populateSettingsForm(cfg);
+          console.log(`[Config Engine] Auto-retry berhasil memuat config.json (${cfg.areaId})`);
+          return;
+        }
+      }
+    } catch (e) {}
+    scheduleConfigReloadRetry();
+  }, 3000);
+}
 
 async function initAreaSettings() {
   try {
@@ -5343,13 +5373,18 @@ async function initAreaSettings() {
 async function loadAreaConfig() {
   let fileConfig = null;
   try {
-    const res = await fetch(`./config.json?_t=${Date.now()}`);
+    const res = await fetch(`./config.json?_t=${Date.now()}`, { cache: 'no-store' });
     if (res.ok) {
       fileConfig = await res.json();
+      serverConfigLoaded = true;
       console.log(`[Config Engine] Memuat konfigurasi dari config.json: ${fileConfig.areaId} (${fileConfig.hardware?.inverters?.length || 0} unit)`);
     }
   } catch (err) {
-    console.info('[Config Engine] config.json fetch error, fallback ke LocalStorage/Preset');
+    console.info('[Config Engine] config.json fetch error, fallback ke LocalStorage/Preset + auto-retry');
+  }
+
+  if (!serverConfigLoaded) {
+    scheduleConfigReloadRetry();
   }
 
   // Jika config menyatakan belum disetup (Unconfigured / Factory Reset), alihkan ke Setup Wizard
@@ -5569,8 +5604,8 @@ function syncHwToSystemState(persist = false) {
     invTotalHdr.textContent = `${totOut.toFixed(1)} kW`;
   }
 
-  // 6. Persistence to localStorage and Server config.json
-  if (persist) {
+  // 6. Persistence to localStorage and Server config.json (hanya jika config.json server sudah termuat)
+  if (persist && serverConfigLoaded) {
     const fullConfig = typeof collectSettingsFromForm === 'function' ? collectSettingsFromForm() : activeAreaConfig;
     if (fullConfig) {
       try {
