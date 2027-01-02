@@ -2770,7 +2770,10 @@ def get_mqtt_config():
     area_name = c.get("areaName", "PLTS Hybrid") if c else "PLTS Hybrid"
 
     env_host = os.environ.get("MQTT_BROKER", os.environ.get("MQTT_HOST"))
-    broker_host = env_host if env_host else m_cfg.get("brokerHost", "vps.smartsolar.id")
+    raw_host = env_host if env_host else m_cfg.get("brokerHost", "arcaenergi.id")
+    broker_host = str(raw_host or "").strip()
+    if not broker_host or broker_host.lower() == "vps.smartsolar.id":
+        broker_host = "arcaenergi.id"
     
     use_tls_cfg = m_cfg.get("useTls", True)
     env_tls = os.environ.get("MQTT_TLS")
@@ -2787,12 +2790,13 @@ def get_mqtt_config():
 
     client_id = os.environ.get("MQTT_CLIENT_ID", m_cfg.get("clientId", f"ssc-edge-{area_id}"))
     username = os.environ.get("MQTT_USER", m_cfg.get("username", f"edge_{area_id}"))
-    password = os.environ.get("MQTT_PASS", m_cfg.get("password", ""))
+    raw_pass = str(os.environ.get("MQTT_PASS", m_cfg.get("password", "")) or "")
+    password = "" if ("•" in raw_pass or "â€¢" in raw_pass or "Â" in raw_pass or raw_pass == "secret_edge_area01") else raw_pass
 
     topic_telemetry = os.environ.get("MQTT_TOPIC_TELEMETRY", m_cfg.get("topicTelemetry", f"ssc/{area_id}/telemetry"))
     topic_status = os.environ.get("MQTT_TOPIC_STATUS", m_cfg.get("topicStatus", f"ssc/{area_id}/status"))
     topic_control = os.environ.get("MQTT_TOPIC_CONTROL", m_cfg.get("topicControl", f"ssc/{area_id}/control"))
-    interval = float(os.environ.get("MQTT_INTERVAL", m_cfg.get("publishIntervalSec", 3.0)))
+    interval = float(os.environ.get("MQTT_INTERVAL", m_cfg.get("publishIntervalSec", 30.0)))
 
     return {
         "enabled": enabled,
@@ -3676,7 +3680,7 @@ def run_hardware_diagnostics(params):
         }
 
     # 4. Test Cloud VPS Jakarta (MQTTS) - Non-blocking
-    cloud_host = params.get("cloud_host", "vps.smartsolar.id").strip()
+    cloud_host = params.get("cloud_host", "arcaenergi.id").strip() or "arcaenergi.id"
     cloud_port = int(params.get("cloud_port", 8883))
     
     t0 = time.time()

@@ -1010,7 +1010,7 @@
         <div class="form-grid-2">
           <div class="form-group-block">
             <label class="form-label">Broker Host VPS</label>
-            <input type="text" id="cfgMqttHost" class="form-input-text" value="vps.smartsolar.id" placeholder="vps.smartsolar.id">
+            <input type="text" id="cfgMqttHost" class="form-input-text" value="arcaenergi.id" placeholder="arcaenergi.id">
           </div>
           <div class="form-group-block">
             <label class="form-label">Topik Telemetri</label>
@@ -1237,7 +1237,7 @@
               <span class="diag-icon">🌐</span>
               <div>
                 <h4 class="diag-title">4. Uplink Cloud VPS (MQTTS)</h4>
-                <span class="diag-target" id="diagCloudTarget">Target: vps.smartsolar.id:8883</span>
+                <span class="diag-target" id="diagCloudTarget">Target: arcaenergi.id:8883</span>
               </div>
             </div>
             <span class="diag-badge" id="badgeDiagCloud">Belum Diuji</span>
@@ -1607,7 +1607,7 @@
         updateDiagCard('Gateway', 'standby', 'Mode Serial', 'Gateway dilewati (mode serial aktif).');
       }
       updateDiagCard('Plc', 'error', `${params.plc_ip}:${params.plc_port}`, 'Koneksi ke PLC belum terhubung.');
-      updateDiagCard('Cloud', 'warning', 'vps.smartsolar.id:8883', 'Tidak dapat menghubungi VPS. SCADA lokal tetap berjalan 100% tanpa internet.');
+      updateDiagCard('Cloud', 'warning', 'arcaenergi.id:8883', 'Tidak dapat menghubungi VPS. SCADA lokal tetap berjalan 100% tanpa internet.');
     }
 
     // Step 4 Review Population
@@ -1691,13 +1691,19 @@
 
       if (!baseConfig.mqtt) baseConfig.mqtt = {};
       baseConfig.mqtt.enabled = true;
-      baseConfig.mqtt.brokerHost = document.getElementById('cfgMqttHost').value.trim();
+      const rawHost = (document.getElementById('cfgMqttHost').value || '').trim();
+      baseConfig.mqtt.brokerHost = (!rawHost || rawHost.toLowerCase() === 'vps.smartsolar.id') ? 'arcaenergi.id' : rawHost;
       baseConfig.mqtt.port = 8883;
       baseConfig.mqtt.useTls = true;
       baseConfig.mqtt.clientId = `ssc-edge-${p.areaId}`;
       baseConfig.mqtt.topicTelemetry = p.topicTelemetry;
       baseConfig.mqtt.topicStatus = p.topicTelemetry.replace('/telemetry', '/status');
       baseConfig.mqtt.topicControl = p.topicTelemetry.replace('/telemetry', '/control');
+      const rawPass = String(baseConfig.mqtt.password || '');
+      if (rawPass.includes('•') || rawPass.includes('â€¢') || rawPass.includes('Â') || rawPass === 'secret_edge_area01') {
+        baseConfig.mqtt.password = '';
+      }
+      baseConfig.mqtt.publishIntervalSec = parseInt(baseConfig.mqtt.publishIntervalSec, 10) || 30;
 
       if (!baseConfig.hardware) baseConfig.hardware = {};
       baseConfig.hardware.inverterCount = count;

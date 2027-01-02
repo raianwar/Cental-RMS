@@ -18,6 +18,13 @@ const appState = {
   clusterFilter: "ALL",
   selectedAreaId: null,
   historyHours: 1,
+  trendFullTs: [],
+  drawerHours: 24,
+  drawerChartMode: "power",
+  drawerSeries: [],
+  drawerStats: null,
+  drawerMeta: null,
+  lastDrawerHistFetch: 0,
   exportPage: 1,
   exportTotalPages: 1,
   map: null,
@@ -26,6 +33,7 @@ const appState = {
   mapStyle: "osm",
   trendChart: null,
   compareChart: null,
+  areaDetailChart: null,
   kpiPieCharts: {}
 };
 
@@ -266,7 +274,16 @@ function initCharts() {
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
         plugins: {
-          legend: { labels: { color: col.text, font: { size: 11, weight: "600" } } }
+          legend: { labels: { color: col.text, font: { size: 11, weight: "600" } } },
+          tooltip: {
+            callbacks: {
+              title(items) {
+                if (!items.length) return "";
+                const idx = items[0].dataIndex;
+                return (appState.trendFullTs && appState.trendFullTs[idx]) || items[0].label || "";
+              }
+            }
+          }
         },
         scales: {
           x: { ticks: { color: col.text, maxTicksLimit: 10 }, grid: { color: col.grid } },
@@ -465,7 +482,7 @@ function updateKpiPieCharts(areas, clusters) {
 
 function updateChartsTheme() {
   const col = getChartColors();
-  [appState.trendChart, appState.compareChart].forEach((ch) => {
+  [appState.trendChart, appState.compareChart, appState.areaDetailChart].forEach((ch) => {
     if (!ch) return;
     ch.options.plugins.legend.labels.color = col.text;
     Object.values(ch.options.scales).forEach((sc) => {
@@ -485,7 +502,7 @@ function updateChartsTheme() {
 
 function setHistoryHours(hrs) {
   appState.historyHours = hrs;
-  ["btnHist1h", "btnHist6h", "btnHist24h"].forEach((id) => document.getElementById(id)?.classList.remove("active"));
+  ["btnHist1h", "btnHist6h", "btnHist24h", "btnHist168h", "btnHist720h"].forEach((id) => document.getElementById(id)?.classList.remove("active"));
   document.getElementById(`btnHist${hrs}h`)?.classList.add("active");
   fetchFleetHistory();
 }
@@ -497,6 +514,7 @@ async function fetchFleetHistory() {
     if (!res.ok) return;
     const data = await res.json();
     const series = data.series || [];
+    appState.trendFullTs = series.map((p) => p.fullTs || p.ts);
     appState.trendChart.data.labels = series.map((p) => p.ts);
     appState.trendChart.data.datasets[0].data = series.map((p) => p.pvKw);
     appState.trendChart.data.datasets[1].data = series.map((p) => p.loadKw);
@@ -853,9 +871,11 @@ function renderAreaCards() {
 // ---------------- AREA DETAIL DRAWER ----------------
 async function openAreaDrawer(areaId) {
   appState.selectedAreaId = areaId;
+  appState.lastDrawerHistFetch = 0;
   document.getElementById("drawerBackdrop").classList.add("open");
   document.getElementById("areaDrawer").classList.add("open");
-  await refreshOpenDrawer(areaId);
+  syncDrawerToolbarActive();
+  await Promise.all([refreshOpenDrawer(areaId), fetchDrawerHistory(areaId, true)]);
 }
 
 function closeAreaDrawer() {
@@ -864,7 +884,252 @@ function closeAreaDrawer() {
   document.getElementById("areaDrawer").classList.remove("open");
 }
 
+function syncDrawerToolbarActive() {
+  ["btnDrHist1h", "btnDrHist6h", "btnDrHist24h", "btnDrHist168h", "btnDrHist720h"].forEach((id) => {
+    document.getElementById(id)?.classList.remove("active");
+  });
+  document.getElementById(`btnDrHist${appState.drawerHours}h`)?.classList.add("active");
+  document.getElementById("btnDrModePower")?.classList.toggle("active", appState.drawerChartMode === "power");
+  document.getElementById("btnDrModeBattery")?.classList.toggle("active", appState.drawerChartMode === "battery");
+}
+
+function setDrawerHistoryHours(hrs) {
+  appState.drawerHours = hrs;
+  syncDrawerToolbarActive();
+  if (appState.selectedAreaId) {
+    fetchDrawerHistory(appState.selectedAreaId, true);
+  }
+}
+
+function setDrawerChartMode(mode) {
+  appState.drawerChartMode = mode;
+  syncDrawerToolbarActive();
+  initOrUpdateDrawerChart(appState.drawerSeries || [], appState.drawerStats, appState.drawerMeta);
+}
+
+async function fetchDrawerHistory(areaId, force = false) {
+  if (!areaId) return;
+  const now = Date.now();
+  if (!force && now - (appState.lastDrawerHistFetch || 0) < 30000) return;
+  appState.lastDrawerHistFetch = now;
+  const metaEl = document.getElementById("drChartMeta");
+  if (metaEl && force) metaEl.textContent = "Memuat riwayat area...";
+  try {
+    const res = await fetch(`/api/fleet/history?areaId=${encodeURIComponent(areaId)}&hours=${appState.drawerHours}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (appState.selectedAreaId !== areaId) return;
+    appState.drawerSeries = data.series || [];
+    appState.drawerStats = data.stats || null;
+    appState.drawerMeta = {
+      bucketMinutes: data.bucketMinutes || 1,
+      retentionDays: data.retentionDays || 30,
+      hours: data.hours || appState.drawerHours
+    };
+    initOrUpdateDrawerChart(appState.drawerSeries, appState.drawerStats, appState.drawerMeta);
+  } catch (e) {
+    if (metaEl) metaEl.textContent = "Gagal memuat riwayat grafik.";
+  }
+}
+
+function initOrUpdateDrawerChart(series, stats, metaInfo) {
+  const canvas = document.getElementById("areaDetailChart");
+  const emptyEl = document.getElementById("drawerChartEmpty");
+  const metaEl = document.getElementById("drChartMeta");
+
+  const s = stats || {};
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setTxt("drStatPeakPv", `${Number(s.peakPvKw || 0).toFixed(1)} kW`);
+  setTxt("drStatPeakLoad", `${Number(s.peakLoadKw || 0).toFixed(1)} kW`);
+  setTxt("drStatPeakGhi", `${Math.round(Number(s.peakIrradiance || 0))} W/m²`);
+  if (Number(s.maxSoc || 0) > 0) {
+    setTxt("drStatSocRange", `${Number(s.minSoc || 0).toFixed(0)}–${Number(s.maxSoc || 0).toFixed(0)}%`);
+  } else {
+    setTxt("drStatSocRange", "-");
+  }
+
+  if (emptyEl) emptyEl.classList.toggle("show", !series || series.length === 0);
+
+  if (metaEl) {
+    if (series && series.length > 0) {
+      const first = s.firstTs || series[0].fullTs || "";
+      const last = s.lastTs || series[series.length - 1].fullTs || "";
+      const bMin = (metaInfo && metaInfo.bucketMinutes) ? metaInfo.bucketMinutes : 1;
+      const bLbl = bMin >= 60 ? `${bMin / 60} jam` : `${bMin} mnt`;
+      metaEl.textContent = `${series.length} titik (interval ${bLbl}) • ${first} s/d ${last}`;
+    } else {
+      metaEl.textContent = "0 titik data pada rentang ini.";
+    }
+  }
+
+  if (!canvas || typeof Chart === "undefined") return;
+  const col = getChartColors();
+  const labels = (series || []).map((p) => p.ts);
+  const fullTsList = (series || []).map((p) => p.fullTs || p.ts);
+  const isBat = appState.drawerChartMode === "battery";
+
+  const datasets = isBat
+    ? [
+        {
+          label: "SOC Baterai (%)",
+          data: (series || []).map((p) => p.avgSoc),
+          borderColor: "#10b981",
+          backgroundColor: "rgba(16, 185, 129, 0.14)",
+          borderWidth: 2,
+          fill: true,
+          tension: 0.28,
+          pointRadius: series.length <= 45 ? 2.5 : 0,
+          yAxisID: "y"
+        },
+        {
+          label: "Daya Baterai (kW)",
+          data: (series || []).map((p) => p.batKw),
+          borderColor: "#a78bfa",
+          backgroundColor: "rgba(167, 139, 250, 0.10)",
+          borderWidth: 1.9,
+          fill: false,
+          tension: 0.28,
+          pointRadius: series.length <= 45 ? 2 : 0,
+          yAxisID: "y1"
+        }
+      ]
+    : [
+        {
+          label: "Solar PV (kW)",
+          data: (series || []).map((p) => p.pvKw),
+          borderColor: "#F3BD44",
+          backgroundColor: "rgba(243, 189, 68, 0.14)",
+          borderWidth: 2,
+          fill: true,
+          tension: 0.28,
+          pointRadius: series.length <= 45 ? 2.2 : 0,
+          yAxisID: "y"
+        },
+        {
+          label: "Beban Warga (kW)",
+          data: (series || []).map((p) => p.loadKw),
+          borderColor: "#6FD5C3",
+          backgroundColor: "rgba(111, 213, 195, 0.12)",
+          borderWidth: 2,
+          fill: true,
+          tension: 0.28,
+          pointRadius: series.length <= 45 ? 2.2 : 0,
+          yAxisID: "y"
+        },
+        {
+          label: "Radiasi GHI (W/m²)",
+          data: (series || []).map((p) => p.irradiance),
+          borderColor: "#60a5fa",
+          borderDash: [5, 4],
+          borderWidth: 1.7,
+          fill: false,
+          tension: 0.28,
+          pointRadius: 0,
+          yAxisID: "y1"
+        }
+      ];
+
+  const scales = isBat
+    ? {
+        x: { ticks: { color: col.text, maxTicksLimit: 7, font: { size: 10 } }, grid: { color: col.grid } },
+        y: {
+          position: "left",
+          min: 0,
+          max: 100,
+          title: { display: true, text: "SOC (%)", color: col.text, font: { size: 10 } },
+          ticks: { color: col.text, font: { size: 10 } },
+          grid: { color: col.grid }
+        },
+        y1: {
+          position: "right",
+          title: { display: true, text: "Daya (+Dis / -Chg kW)", color: col.text, font: { size: 10 } },
+          ticks: { color: col.text, font: { size: 10 } },
+          grid: { drawOnChartArea: false }
+        }
+      }
+    : {
+        x: { ticks: { color: col.text, maxTicksLimit: 7, font: { size: 10 } }, grid: { color: col.grid } },
+        y: {
+          position: "left",
+          beginAtZero: true,
+          title: { display: true, text: "Daya (kW)", color: col.text, font: { size: 10 } },
+          ticks: { color: col.text, font: { size: 10 } },
+          grid: { color: col.grid }
+        },
+        y1: {
+          position: "right",
+          beginAtZero: true,
+          suggestedMax: 1000,
+          title: { display: true, text: "GHI (W/m²)", color: col.text, font: { size: 10 } },
+          ticks: { color: col.text, font: { size: 10 } },
+          grid: { drawOnChartArea: false }
+        }
+      };
+
+  if (appState.areaDetailChart) {
+    appState.areaDetailChart.data.labels = labels;
+    appState.areaDetailChart.data.datasets = datasets;
+    appState.areaDetailChart.options.scales = scales;
+    appState.areaDetailChart.$fullTs = fullTsList;
+    appState.areaDetailChart.update("none");
+    return;
+  }
+
+  const ch = new Chart(canvas.getContext("2d"), {
+    type: "line",
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 150 },
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { color: col.text, font: { size: 10, weight: "600" }, boxWidth: 12 } },
+        tooltip: {
+          callbacks: {
+            title(items) {
+              if (!items.length) return "";
+              const idx = items[0].dataIndex;
+              return (ch.$fullTs && ch.$fullTs[idx]) || items[0].label || "";
+            }
+          }
+        }
+      },
+      scales
+    }
+  });
+  ch.$fullTs = fullTsList;
+  appState.areaDetailChart = ch;
+}
+
+function downloadDrawerAreaCsv() {
+  const aid = appState.selectedAreaId;
+  if (!aid) return;
+  const now = new Date();
+  const from = new Date(now.getTime() - appState.drawerHours * 3600 * 1000);
+  const fmtDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const fmtTime = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const params = new URLSearchParams({
+    scope: aid,
+    mode: "raw",
+    dateFrom: fmtDate(from),
+    timeFrom: fmtTime(from),
+    dateTo: fmtDate(now),
+    timeTo: fmtTime(now)
+  });
+  const a = document.createElement("a");
+  a.href = `/api/export/csv?${params.toString()}`;
+  a.download = "";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
 async function refreshOpenDrawer(areaId) {
+  fetchDrawerHistory(areaId, false);
   try {
     const res = await fetch(`/api/area/${areaId}`);
     if (!res.ok) return;
@@ -934,7 +1199,8 @@ async function refreshOpenDrawer(areaId) {
             .join("")
         : `<div class="text-green" style="font-size:0.78rem;">✓ Tidak ada alarm aktif di lokasi ini.</div>`;
 
-    document.getElementById("drawerBody").innerHTML = `
+    const detailsEl = document.getElementById("drawerDetailsContainer");
+    if (detailsEl) detailsEl.innerHTML = `
       <div class="drawer-section">
         <h3>Ringkasan Telemetri Live</h3>
         <div class="detail-kv-grid">

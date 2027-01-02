@@ -215,6 +215,8 @@
               <button type="button" class="btn-chip active" id="btnHist1h" onclick="setHistoryHours(1)">1 Jam</button>
               <button type="button" class="btn-chip" id="btnHist6h" onclick="setHistoryHours(6)">6 Jam</button>
               <button type="button" class="btn-chip" id="btnHist24h" onclick="setHistoryHours(24)">24 Jam</button>
+              <button type="button" class="btn-chip" id="btnHist168h" onclick="setHistoryHours(168)">7 Hari</button>
+              <button type="button" class="btn-chip" id="btnHist720h" onclick="setHistoryHours(720)">30 Hari</button>
             </div>
           </div>
           <div class="chart-canvas-wrap">
@@ -550,7 +552,60 @@
     </div>
 
     <div class="drawer-body" id="drawerBody">
-      <!-- Populated dynamically via /api/area/<id> -->
+      <!-- PERSISTENT TRACKING CHART (TIDAK IKUT BERKEDIP SAAT REFRESH LIVE 3 DETIK) -->
+      <div class="drawer-section drawer-chart-card" id="drawerChartSection">
+        <div class="drawer-chart-head">
+          <h3>📈 Grafik Tracking Area</h3>
+        </div>
+
+        <div class="drawer-chart-toolbar">
+          <div class="drawer-mode-tabs">
+            <button type="button" class="btn-chip active" id="btnDrModePower" onclick="setDrawerChartMode('power')">⚡ Daya & Radiasi</button>
+            <button type="button" class="btn-chip" id="btnDrModeBattery" onclick="setDrawerChartMode('battery')">🔋 Baterai (SOC & Daya)</button>
+          </div>
+          <div class="drawer-range-chips">
+            <button type="button" class="btn-chip" id="btnDrHist1h" onclick="setDrawerHistoryHours(1)">1 Jam</button>
+            <button type="button" class="btn-chip" id="btnDrHist6h" onclick="setDrawerHistoryHours(6)">6 Jam</button>
+            <button type="button" class="btn-chip active" id="btnDrHist24h" onclick="setDrawerHistoryHours(24)">24 Jam</button>
+            <button type="button" class="btn-chip" id="btnDrHist168h" onclick="setDrawerHistoryHours(168)">7 Hari</button>
+            <button type="button" class="btn-chip" id="btnDrHist720h" onclick="setDrawerHistoryHours(720)">30 Hari</button>
+          </div>
+        </div>
+
+        <div class="drawer-stat-strip">
+          <div class="drawer-stat-item">
+            <span>Puncak PV</span>
+            <strong class="text-amber" id="drStatPeakPv">0.0 kW</strong>
+          </div>
+          <div class="drawer-stat-item">
+            <span>Puncak Beban</span>
+            <strong class="text-cyan" id="drStatPeakLoad">0.0 kW</strong>
+          </div>
+          <div class="drawer-stat-item">
+            <span>Puncak GHI</span>
+            <strong id="drStatPeakGhi">0 W/m²</strong>
+          </div>
+          <div class="drawer-stat-item">
+            <span>Rentang SOC</span>
+            <strong class="text-green" id="drStatSocRange">-</strong>
+          </div>
+        </div>
+
+        <div class="drawer-chart-wrap">
+          <canvas id="areaDetailChart"></canvas>
+          <div class="drawer-chart-empty" id="drawerChartEmpty">Belum ada riwayat pada rentang waktu ini.</div>
+        </div>
+
+        <div class="drawer-chart-footer">
+          <span id="drChartMeta">Memuat data historis...</span>
+          <button type="button" class="btn-chip" onclick="downloadDrawerAreaCsv()">📥 CSV Rentang Ini</button>
+        </div>
+      </div>
+
+      <!-- LIVE TELEMETRY TABLES -->
+      <div id="drawerDetailsContainer" class="drawer-details-container">
+        <!-- Populated dynamically via /api/area/<id> -->
+      </div>
     </div>
   </aside>
 
