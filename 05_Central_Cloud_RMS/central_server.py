@@ -56,7 +56,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 REGISTRY_PATH = os.path.join(BASE_DIR, "areas_registry.json")
-DB_PATH = os.path.join(DATA_DIR, "central_rms.db")
+DB_PATH = os.environ.get("CENTRAL_DB_PATH", os.path.join(DATA_DIR, "central_rms.db"))
 
 HTTP_HOST = os.environ.get("CENTRAL_HTTP_HOST", "0.0.0.0")
 HTTP_PORT = int(os.environ.get("CENTRAL_HTTP_PORT", "8090"))
@@ -71,6 +71,8 @@ MQTT_SUBSCRIBE_TOPIC = os.environ.get("MQTT_SUBSCRIBE_TOPIC", "ssc/#")
 # Batas detik sebelum sebuah area dianggap OFFLINE jika tidak ada paket masuk
 AREA_OFFLINE_TIMEOUT_SEC = int(os.environ.get("AREA_OFFLINE_TIMEOUT_SEC", "90"))
 HISTORY_SAMPLE_INTERVAL_SEC = int(os.environ.get("HISTORY_SAMPLE_INTERVAL_SEC", "60"))
+HISTORY_RETENTION_DAYS = int(os.environ.get("HISTORY_RETENTION_DAYS", "30"))
+HISTORY_PRUNE_INTERVAL_SEC = int(os.environ.get("HISTORY_PRUNE_INTERVAL_SEC", "21600"))
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(PUBLIC_DIR, exist_ok=True)
@@ -177,6 +179,10 @@ class CentralDatabase:
                     ON telemetry_history (area_id, epoch DESC)
                 """)
                 cur.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_hist_epoch
+                    ON telemetry_history (epoch DESC)
+                """)
+                cur.execute("""
                     CREATE TABLE IF NOT EXISTS alerts_log (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         area_id TEXT NOT NULL,
@@ -187,6 +193,10 @@ class CentralDatabase:
                         device TEXT,
                         message TEXT
                     )
+                """)
+                cur.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_alerts_epoch
+                    ON alerts_log (epoch DESC)
                 """)
                 conn.commit()
             finally:
@@ -282,6 +292,179 @@ class CentralDatabase:
                 return result
             finally:
                 conn.close()
+
+    def prune_old_history(self, retention_days=HISTORY_RETENTION_DAYS, vacuum_if_deleted=True):
+        """Hapus data historis & log alarm yang lebih tua dari batas retensi (default 30 hari)."""
+        days = max(1, int(retention_days or 30))
+        cutoff_epoch = time.time() - (days * 86400)
+        cutoff_ts = datetime.fromtimestamp(cutoff_epoch).strftime("%Y-%m-%d %H:%M:%S")
+        deleted_tel = 0
+        deleted_alt = 0
+        with self.lock:
+            conn = self._connect()
+            try:
+                c1 = conn.execute("DELETE FROM telemetry_history WHERE epoch < ?", (cutoff_epoch,))
+                deleted_tel = c1.rowcount if c1.rowcount and c1.rowcount > 0 else 0
+                c2 = conn.execute("DELETE FROM alerts_log WHERE epoch < ?", (cutoff_epoch,))
+                deleted_alt = c2.rowcount if c2.rowcount and c2.rowcount > 0 else 0
+                conn.commit()
+                if vacuum_if_deleted and (deleted_tel + deleted_alt) > 0:
+                    conn.execute("VACUUM")
+            finally:
+                conn.close()
+        return {
+            "retentionDays": days,
+            "cutoffTs": cutoff_ts,
+            "deletedTelemetry": deleted_tel,
+            "deletedAlerts": deleted_alt,
+        }
+
+    def get_history_series(self, area_id=None, hours=24):
+        """Kembalikan seri grafik ter-bucket rapi + statistik ringkasan (rentang 1 jam s/d 30 hari)."""
+        hrs = max(1, min(720, int(hours or 24)))
+        if hrs <= 1:
+            bucket_sec = 60 if area_id else 120
+        elif hrs <= 6:
+            bucket_sec = 300
+        elif hrs <= 24:
+            bucket_sec = 600
+        elif hrs <= 168:
+            bucket_sec = 3600
+        else:
+            bucket_sec = 10800
+
+        since_epoch = time.time() - (hrs * 3600)
+        with self.lock:
+            conn = self._connect()
+            try:
+                if area_id:
+                    rows = conn.execute(
+                        """
+                        SELECT
+                            CAST(epoch / ? AS INTEGER) AS bkt,
+                            MAX(ts) AS full_ts,
+                            AVG(pv_kw) AS pv_kw,
+                            AVG(load_kw) AS load_kw,
+                            AVG(CASE WHEN avg_soc > 0 THEN avg_soc END) AS avg_soc,
+                            AVG(bat_kw) AS bat_kw,
+                            AVG(CASE WHEN irradiance >= 0 THEN irradiance END) AS irradiance,
+                            MAX(today_pv_kwh) AS today_pv_kwh,
+                            MAX(today_load_kwh) AS today_load_kwh
+                        FROM telemetry_history
+                        WHERE area_id = ? AND epoch >= ?
+                        GROUP BY bkt
+                        ORDER BY bkt ASC
+                        """,
+                        (bucket_sec, area_id, since_epoch),
+                    ).fetchall()
+                    stat_row = conn.execute(
+                        """
+                        SELECT
+                            MAX(pv_kw) AS peak_pv,
+                            MAX(load_kw) AS peak_load,
+                            MAX(irradiance) AS peak_ghi,
+                            AVG(CASE WHEN avg_soc > 0 THEN avg_soc END) AS avg_soc,
+                            MIN(CASE WHEN avg_soc > 0 THEN avg_soc END) AS min_soc,
+                            MAX(CASE WHEN avg_soc > 0 THEN avg_soc END) AS max_soc,
+                            MIN(ts) AS first_ts,
+                            MAX(ts) AS last_ts
+                        FROM telemetry_history
+                        WHERE area_id = ? AND epoch >= ?
+                        """,
+                        (area_id, since_epoch),
+                    ).fetchone()
+                else:
+                    # Rata-rata per area per bucket dulu, baru dijumlah lintas area (hilangkan zig-zag tulis asinkron)
+                    rows = conn.execute(
+                        """
+                        SELECT
+                            bkt,
+                            MAX(full_ts) AS full_ts,
+                            SUM(area_pv) AS pv_kw,
+                            SUM(area_load) AS load_kw,
+                            AVG(area_soc) AS avg_soc,
+                            SUM(area_bat) AS bat_kw,
+                            AVG(CASE WHEN area_ghi > 0 THEN area_ghi END) AS irradiance,
+                            SUM(area_pv_kwh) AS today_pv_kwh,
+                            SUM(area_load_kwh) AS today_load_kwh
+                        FROM (
+                            SELECT
+                                CAST(epoch / ? AS INTEGER) AS bkt,
+                                area_id,
+                                MAX(ts) AS full_ts,
+                                AVG(pv_kw) AS area_pv,
+                                AVG(load_kw) AS area_load,
+                                AVG(CASE WHEN avg_soc > 0 THEN avg_soc END) AS area_soc,
+                                AVG(bat_kw) AS area_bat,
+                                AVG(irradiance) AS area_ghi,
+                                MAX(today_pv_kwh) AS area_pv_kwh,
+                                MAX(today_load_kwh) AS area_load_kwh
+                            FROM telemetry_history
+                            WHERE epoch >= ?
+                            GROUP BY bkt, area_id
+                        )
+                        GROUP BY bkt
+                        ORDER BY bkt ASC
+                        """,
+                        (bucket_sec, since_epoch),
+                    ).fetchall()
+                    stat_row = None
+            finally:
+                conn.close()
+
+        series = []
+        for r in rows:
+            raw_ts = (r["full_ts"] or "")[:16]
+            if len(raw_ts) >= 16:
+                label = raw_ts[11:16] if hrs <= 24 else f"{raw_ts[8:10]}/{raw_ts[5:7]} {raw_ts[11:16]}"
+            else:
+                label = raw_ts
+            series.append({
+                "ts": label,
+                "fullTs": raw_ts,
+                "pvKw": round(float(r["pv_kw"] or 0.0), 2),
+                "loadKw": round(float(r["load_kw"] or 0.0), 2),
+                "avgSoc": round(float(r["avg_soc"]), 1) if r["avg_soc"] is not None else 0.0,
+                "batKw": round(float(r["bat_kw"] or 0.0), 2),
+                "irradiance": round(float(r["irradiance"]), 0) if r["irradiance"] is not None else 0.0,
+                "todayPvKwh": round(float(r["today_pv_kwh"] or 0.0), 1),
+                "todayLoadKwh": round(float(r["today_load_kwh"] or 0.0), 1),
+            })
+
+        if stat_row is not None and area_id:
+            stats = {
+                "peakPvKw": round(float(stat_row["peak_pv"] or 0.0), 2),
+                "peakLoadKw": round(float(stat_row["peak_load"] or 0.0), 2),
+                "peakIrradiance": round(float(stat_row["peak_ghi"] or 0.0), 0),
+                "avgSoc": round(float(stat_row["avg_soc"]), 1) if stat_row["avg_soc"] is not None else 0.0,
+                "minSoc": round(float(stat_row["min_soc"]), 1) if stat_row["min_soc"] is not None else 0.0,
+                "maxSoc": round(float(stat_row["max_soc"]), 1) if stat_row["max_soc"] is not None else 0.0,
+                "pointCount": len(series),
+                "firstTs": (stat_row["first_ts"] or "")[:16],
+                "lastTs": (stat_row["last_ts"] or "")[:16],
+            }
+        else:
+            socs = [p["avgSoc"] for p in series if p["avgSoc"] > 0]
+            stats = {
+                "peakPvKw": round(max((p["pvKw"] for p in series), default=0.0), 2),
+                "peakLoadKw": round(max((p["loadKw"] for p in series), default=0.0), 2),
+                "peakIrradiance": round(max((p["irradiance"] for p in series), default=0.0), 0),
+                "avgSoc": round(sum(socs) / len(socs), 1) if socs else 0.0,
+                "minSoc": round(min(socs), 1) if socs else 0.0,
+                "maxSoc": round(max(socs), 1) if socs else 0.0,
+                "pointCount": len(series),
+                "firstTs": series[0]["fullTs"] if series else "",
+                "lastTs": series[-1]["fullTs"] if series else "",
+            }
+
+        return {
+            "hours": hrs,
+            "areaId": area_id,
+            "retentionDays": HISTORY_RETENTION_DAYS,
+            "bucketMinutes": int(bucket_sec // 60),
+            "stats": stats,
+            "series": series,
+        }
 
     def get_area_history(self, area_id=None, hours=24, limit=240):
         since_epoch = time.time() - (hours * 3600)
@@ -1132,36 +1315,20 @@ class CentralRequestHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/fleet/history":
-            hours = int(qs.get("hours", ["24"])[0])
+            try:
+                hours = int(qs.get("hours", ["24"])[0])
+            except Exception:
+                hours = 24
+            hours = max(1, min(720, hours))
             area_id = qs.get("areaId", [None])[0]
-            rows = DB.get_area_history(area_id=area_id, hours=hours)
-            # Agregasi per menit lintas area untuk grafik tren fleet
-            buckets = {}
-            for r in rows:
-                bkey = (r["ts"] or "")[:16]  # YYYY-MM-DD HH:MM
-                if bkey not in buckets:
-                    buckets[bkey] = {"ts": bkey[11:16], "fullTs": bkey, "pvKw": 0.0, "loadKw": 0.0, "socs": [], "irrads": []}
-                buckets[bkey]["pvKw"] = round(buckets[bkey]["pvKw"] + float(r.get("pv_kw", 0) or 0), 2)
-                buckets[bkey]["loadKw"] = round(buckets[bkey]["loadKw"] + float(r.get("load_kw", 0) or 0), 2)
-                if float(r.get("avg_soc", 0) or 0) > 0:
-                    buckets[bkey]["socs"].append(float(r["avg_soc"]))
-                if float(r.get("irradiance", 0) or 0) > 0:
-                    buckets[bkey]["irrads"].append(float(r["irradiance"]))
-            series = []
-            for k in sorted(buckets.keys()):
-                b = buckets[k]
-                series.append({
-                    "ts": b["ts"],
-                    "pvKw": b["pvKw"],
-                    "loadKw": b["loadKw"],
-                    "avgSoc": round(sum(b["socs"]) / len(b["socs"]), 1) if b["socs"] else 0.0,
-                    "irradiance": round(sum(b["irrads"]) / len(b["irrads"]), 0) if b["irrads"] else 0.0
-                })
+            if area_id:
+                area_id = area_id.strip() or None
+            result = DB.get_history_series(area_id=area_id, hours=hours)
             # Jika data SQLite masih sedikit (< 4 titik) dan permintaan bukan per area, pakai rolling live buffer
-            if not area_id and len(series) < 4:
+            if not area_id and len(result["series"]) < 4:
                 with FLEET.lock:
-                    series = list(FLEET.recent_fleet_points)
-            self._send_json({"hours": hours, "areaId": area_id, "series": series, "records": rows})
+                    result["series"] = list(FLEET.recent_fleet_points)
+            self._send_json(result)
             return
 
         if path in ("/api/export/stats", "/api/export/preview", "/api/export/csv"):
@@ -1377,14 +1544,31 @@ class CentralRequestHandler(BaseHTTPRequestHandler):
         self._send_json({"error": "Endpoint tidak ditemukan"}, status=404)
 
 
+def _retention_worker():
+    """Thread pembersihan otomatis data historis yang melewati batas retensi (default 30 hari)."""
+    while True:
+        try:
+            res = DB.prune_old_history(HISTORY_RETENTION_DAYS, vacuum_if_deleted=True)
+            if res["deletedTelemetry"] > 0 or res["deletedAlerts"] > 0:
+                print(
+                    f"[RETENTION] Dihapus {res['deletedTelemetry']} baris telemetri & "
+                    f"{res['deletedAlerts']} alert (< {res['cutoffTs']}, retensi {res['retentionDays']} hari)."
+                )
+        except Exception as exc:
+            print(f"[RETENTION] Error: {exc}")
+        time.sleep(HISTORY_PRUNE_INTERVAL_SEC)
+
+
 def main():
     print("=" * 72)
     print("  SSC PLTS HYBRID 3T — CENTRAL CLOUD RMS WEB SERVER (7 AREA / 1.1 MWp)")
     print("=" * 72)
+    threading.Thread(target=_retention_worker, daemon=True).start()
     init_mqtt_engine(FLEET)
     server = ThreadingHTTPServer((HTTP_HOST, HTTP_PORT), CentralRequestHandler)
     print(f"[WEB] Dashboard Pusat aktif di: http://localhost:{HTTP_PORT}")
     print(f"[DB ] Database SQLite         : {DB_PATH}")
+    print(f"[RET] Retensi Riwayat         : {HISTORY_RETENTION_DAYS} hari (auto-cleanup)")
     print(f"[REG] Jumlah Area Terdaftar   : {len(AREA_META_BY_ID)} Wilayah (Klaster W3 & W5)")
     print("-" * 72)
     try:
